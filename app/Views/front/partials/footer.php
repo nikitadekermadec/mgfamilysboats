@@ -1,0 +1,82 @@
+<?php
+$brandName = (string) site_setting('company_name', config('front.brand.name', "MG Family Boats"));
+$brandLogo = asset('images/brand/mg-family-boats-logo.png');
+$companyEmail = (string) site_setting('company_email', config('front.contact.email', 'contact@mgfamilyboats.com'));
+$companyPhone = (string) site_setting('company_phone', config('front.contact.phone', '+590 690 00 00 00'));
+$companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
+$departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
+$businessHours = (string) site_setting('business_hours', config('front.contact.hours', 'Tous les jours, de 9h à 18h'));
+$phoneHref = preg_replace('/[^+\d]/', '', $companyPhone) ?: $companyPhone;
+$whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
+?>
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-cta sea-card">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="eyebrow">Prêt à embarquer ?</span>
+                    <h2 class="section-title mb-3">Réservez votre parenthèse turquoise à Marie-Galante.</h2>
+                    <p class="section-copy mb-4">Une balade douce, des bateaux faciles à prendre en main et une ambiance plage premium pour toute la famille.</p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a href="/reservation" class="btn btn-dark btn-lg rounded-pill px-4">Réserver maintenant</a>
+                        <a href="/contact" class="btn btn-outline-dark btn-lg rounded-pill px-4">Poser une question</a>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="footer-cta-media">
+                        <img src="<?= e(asset((string) config('front.images.footer_card', 'images/site/mangrove-shore.jpeg'))); ?>" alt="Vue aérienne du littoral de Marie-Galante">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 footer-grid">
+            <div class="col-lg-5">
+                <a class="site-brand site-brand-footer" href="/" aria-label="<?= e($brandName); ?>">
+                    <img class="site-brand-logo" src="<?= e($brandLogo); ?>" alt="<?= e($brandName); ?>">
+                </a>
+                <p class="footer-copy"><?= e((string) config('front.brand.description', 'Une expérience simple, familiale et lumineuse pour explorer la côte de Marie-Galante.')); ?></p>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h3 class="footer-heading">Services</h3>
+                <ul class="footer-links">
+                    <li><a href="/boats">Nos bateaux</a></li>
+                    <li><a href="/reservation">Réserver</a></li>
+                    <li><a href="/about">À propos</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h3 class="footer-heading">Contact</h3>
+                <ul class="footer-links">
+                    <li><a href="mailto:<?= e($companyEmail); ?>"><?= e($companyEmail); ?></a></li>
+                    <li><a href="tel:<?= e($phoneHref); ?>"><?= e($companyPhone); ?></a></li>
+                    <li><a href="https://wa.me/<?= e($whatsappHref); ?>" target="_blank" rel="noreferrer">WhatsApp</a></li>
+                </ul>
+            </div>
+
+            <div class="col-12 col-lg-3">
+                <h3 class="footer-heading">Infos</h3>
+                <ul class="footer-links footer-links-wide">
+                    <li><?= e($departurePort); ?></li>
+                    <li><?= e($businessHours); ?></li>
+                    <li><a href="/legal">Mentions légales</a></li>
+                    <li><a href="/privacy">Politique de confidentialité</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="site-footer-bottom">
+            <span>&copy; <span data-current-year><?= e((string) date('Y')); ?></span> <?= e($brandName); ?></span>
+            <span>Marie-Galante, Guadeloupe</span>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= e(asset('js/app.js')); ?>"></script>
+</body>
+</html>

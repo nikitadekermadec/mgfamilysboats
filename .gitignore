@@ -1,0 +1,14 @@
+/vendor/
+/.idea/
+/.vscode/
+/.DS_Store
+/.env
+/storage/logs/*.log
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+/public/uploads/boats/*
+!/public/uploads/boats/.gitkeep
+/public/uploads/tmp/*
+!/public/uploads/tmp/.gitkeep
