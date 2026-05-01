@@ -20,7 +20,7 @@ class ContactController extends Controller
 
     public function store(): void
     {
-        $input = $this->request->only(['full_name', 'email', 'phone', 'subject', 'message']);
+        $input = $this->request->only(['full_name', 'email', 'phone', 'subject', 'message', 'privacy_consent']);
 
         $validation = Validator::validate($input, [
             'full_name' => 'required|max:150',
@@ -28,6 +28,7 @@ class ContactController extends Controller
             'phone' => 'max:30',
             'subject' => 'max:190',
             'message' => 'required|min:10|max:3000',
+            'privacy_consent' => 'required|in:1',
         ]);
 
         if (!$validation['valid']) {

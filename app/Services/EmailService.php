@@ -116,6 +116,20 @@ class EmailService
     {
         try {
             $recipient = (string) ($reservationData['email'] ?? '');
+            return $this->sendReservationRequestToClientRecipient($recipient, $reservationData);
+        } catch (Throwable $e) {
+            logger('error', 'Client reservation email preparation failed', [
+                'reservation_id' => $reservationData['id'] ?? null,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
+    public function sendReservationRequestToClientRecipient(string $recipient, array $reservationData): bool
+    {
+        try {
             $subject = 'Votre demande de reservation a bien ete recue';
             $html = $this->renderTemplate('reservation_request_client.php', [
                 'reservation' => $reservationData,
@@ -124,11 +138,11 @@ class EmailService
                 'reservation' => $reservationData,
             ]);
 
-            return $this->send('reservation_request', $recipient, $subject, $html, [
+            return $this->send('reservation_request_client', $recipient, $subject, $html, [
                 'reservation_id' => $reservationData['id'] ?? null,
             ], $text);
         } catch (Throwable $e) {
-            logger('error', 'Client reservation email preparation failed', [
+            logger('error', 'Client reservation email retry preparation failed', [
                 'reservation_id' => $reservationData['id'] ?? null,
                 'error' => $this->sanitizeErrorMessage($e->getMessage()),
             ]);
@@ -158,12 +172,158 @@ class EmailService
                 'reservation' => $reservationData,
             ]);
 
-            return $this->send('reservation_request', $recipient, $subject, $html, [
+            return $this->send('reservation_request_admin', $recipient, $subject, $html, [
                 'reservation_id' => $reservationData['id'] ?? null,
             ], $text);
         } catch (Throwable $e) {
             logger('error', 'Admin reservation email preparation failed', [
                 'reservation_id' => $reservationData['id'] ?? null,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
+    public function sendReservationRequestToAdminRecipient(string $recipient, array $reservationData): bool
+    {
+        try {
+            $recipient = trim($recipient);
+
+            if ($recipient === '') {
+                logger('error', 'Admin reservation email retry skipped: missing recipient', [
+                    'reservation_id' => $reservationData['id'] ?? null,
+                ]);
+
+                return false;
+            }
+
+            $subject = 'Nouvelle demande de reservation en attente';
+            $html = $this->renderTemplate('reservation_request_admin.php', [
+                'reservation' => $reservationData,
+            ]);
+            $text = $this->renderTemplate('reservation_request_admin.txt.php', [
+                'reservation' => $reservationData,
+            ]);
+
+            return $this->send('reservation_request_admin', $recipient, $subject, $html, [
+                'reservation_id' => $reservationData['id'] ?? null,
+            ], $text);
+        } catch (Throwable $e) {
+            logger('error', 'Admin reservation email retry preparation failed', [
+                'reservation_id' => $reservationData['id'] ?? null,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
+    public function sendReservationStatusUpdate(string $eventType, array $reservationData): bool
+    {
+        try {
+            $recipient = strtolower(trim((string) ($reservationData['email'] ?? '')));
+
+            if ($recipient === '') {
+                logger('error', 'Reservation status email skipped: missing client recipient', [
+                    'reservation_id' => $reservationData['id'] ?? null,
+                    'event' => $eventType,
+                ]);
+
+                return false;
+            }
+
+            $subject = match ($eventType) {
+                'reservation_confirmed' => 'Votre reservation est confirmee',
+                'reservation_rejected' => 'Votre demande de reservation n\'a pas pu etre confirmee',
+                'reservation_cancelled' => 'Votre reservation a ete annulee',
+                default => 'Mise a jour de votre reservation',
+            };
+
+            $html = $this->renderTemplate('reservation_status_client.php', [
+                'reservation' => $reservationData,
+                'eventType' => $eventType,
+            ]);
+            $text = $this->renderTemplate('reservation_status_client.txt.php', [
+                'reservation' => $reservationData,
+                'eventType' => $eventType,
+            ]);
+
+            return $this->send($eventType, $recipient, $subject, $html, [
+                'reservation_id' => $reservationData['id'] ?? null,
+            ], $text);
+        } catch (Throwable $e) {
+            logger('error', 'Reservation status email preparation failed', [
+                'reservation_id' => $reservationData['id'] ?? null,
+                'event' => $eventType,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
+    public function sendContactMessageToAdmin(array $contactData): bool
+    {
+        try {
+            $recipient = trim((string) config('mail.admin_address', ''));
+
+            if ($recipient === '') {
+                logger('error', 'Admin contact email skipped: missing admin recipient', [
+                    'contact_id' => $contactData['id'] ?? null,
+                ]);
+
+                return false;
+            }
+
+            $subject = 'Nouveau message de contact';
+            $html = $this->renderTemplate('contact_notification_admin.php', [
+                'contact' => $contactData,
+            ]);
+            $text = $this->renderTemplate('contact_notification_admin.txt.php', [
+                'contact' => $contactData,
+            ]);
+
+            return $this->send('contact_notification', $recipient, $subject, $html, [
+                'contact_id' => $contactData['id'] ?? null,
+            ], $text);
+        } catch (Throwable $e) {
+            logger('error', 'Admin contact email preparation failed', [
+                'contact_id' => $contactData['id'] ?? null,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
+    public function sendContactAcknowledgementToClient(array $contactData): bool
+    {
+        try {
+            $recipient = strtolower(trim((string) ($contactData['email'] ?? '')));
+
+            if ($recipient === '') {
+                logger('error', 'Client contact acknowledgement skipped: missing recipient', [
+                    'contact_id' => $contactData['id'] ?? null,
+                ]);
+
+                return false;
+            }
+
+            $subject = 'Votre message a bien ete recu';
+            $html = $this->renderTemplate('contact_acknowledgement_client.php', [
+                'contact' => $contactData,
+            ]);
+            $text = $this->renderTemplate('contact_acknowledgement_client.txt.php', [
+                'contact' => $contactData,
+            ]);
+
+            return $this->send('contact_acknowledgement', $recipient, $subject, $html, [
+                'contact_id' => $contactData['id'] ?? null,
+            ], $text);
+        } catch (Throwable $e) {
+            logger('error', 'Client contact acknowledgement preparation failed', [
+                'contact_id' => $contactData['id'] ?? null,
                 'error' => $this->sanitizeErrorMessage($e->getMessage()),
             ]);
 

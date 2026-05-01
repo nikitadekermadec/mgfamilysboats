@@ -17,6 +17,8 @@ class AdminAuthMiddleware
             return false;
         }
 
+        Session::touch();
+
         return true;
     }
 }

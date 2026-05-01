@@ -189,11 +189,13 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS email_logs (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     event_type ENUM(
-        'reservation_request',
+        'reservation_request_client',
+        'reservation_request_admin',
         'reservation_confirmed',
         'reservation_rejected',
         'reservation_cancelled',
         'contact_notification',
+        'contact_acknowledgement',
         'manual'
     ) NOT NULL,
     recipient_email VARCHAR(190) NOT NULL,

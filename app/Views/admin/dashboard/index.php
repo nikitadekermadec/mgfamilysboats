@@ -2,8 +2,8 @@
 
 <section class="admin-page-header">
     <div>
-        <h1 class="admin-page-title">Dashboard admin</h1>
-        <p class="admin-page-subtitle">Vue d’ensemble rapide de l’activité du jour. Les indicateurs suivent désormais une logique simple : une journée de disponibilité par bateau, une réservation active pour bloquer cette journée.</p>
+        <h1 class="admin-page-title">Tableau de bord</h1>
+        <p class="admin-page-subtitle">Vue d’ensemble rapide de l’activité et des points à surveiller.</p>
     </div>
 </section>
 

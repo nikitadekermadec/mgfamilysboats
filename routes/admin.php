@@ -7,6 +7,7 @@ use App\Controllers\Admin\AvailabilityController;
 use App\Controllers\Admin\BoatController;
 use App\Controllers\Admin\ClientController;
 use App\Controllers\Admin\DashboardController;
+use App\Controllers\Admin\EmailController;
 use App\Controllers\Admin\ReservationController;
 use App\Controllers\Admin\SettingController;
 use App\Middleware\AdminAuthMiddleware;
@@ -30,6 +31,9 @@ $router->post('/admin/reservations/{id}/complete', [ReservationController::class
 
 $router->get('/admin/clients', [ClientController::class, 'index'], $adminMiddleware);
 $router->get('/admin/clients/{id}', [ClientController::class, 'show'], $adminMiddleware);
+
+$router->get('/admin/emails', [EmailController::class, 'index'], $adminMiddleware);
+$router->post('/admin/emails/{id}/resend', [EmailController::class, 'resend'], $adminWriteMiddleware);
 
 $router->get('/admin/boats', [BoatController::class, 'index'], $adminMiddleware);
 $router->get('/admin/boats/create', [BoatController::class, 'create'], $adminMiddleware);

@@ -1,12 +1,15 @@
 <?php
 $currentPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH);
-$links = [
-    '/admin' => 'Dashboard',
+$mainLinks = [
+    '/admin' => 'Tableau de bord',
     '/admin/reservations' => 'Réservations',
-    '/admin/clients' => 'Clients',
+    '/admin/availabilities' => 'Calendrier',
     '/admin/boats' => 'Bateaux',
-    '/admin/availabilities' => 'Disponibilités journée',
+    '/admin/clients' => 'Clients',
     '/admin/settings' => 'Paramètres',
+];
+$maintenanceLinks = [
+    '/admin/emails' => 'Diagnostic emails',
 ];
 ?>
 
@@ -17,7 +20,7 @@ $links = [
     </div>
 
     <nav style="display: grid; gap: 0.45rem; margin-top: 1rem;">
-        <?php foreach ($links as $path => $label): ?>
+        <?php foreach ($mainLinks as $path => $label): ?>
             <?php
             $isActive = $currentPath === $path || ($path !== '/admin' && str_starts_with($currentPath, $path . '/'));
             $linkStyle = $isActive
@@ -25,6 +28,19 @@ $links = [
                 : 'background: transparent; color: #cbd5e1; border-color: transparent;';
             ?>
             <a href="<?= e($path); ?>" style="display: block; padding: 0.75rem 0.9rem; border: 1px solid transparent; border-radius: 0.85rem; text-decoration: none; font-weight: 600; <?= $linkStyle; ?>">
+                <?= e($label); ?>
+            </a>
+        <?php endforeach; ?>
+
+        <div style="margin: 0.9rem 0 0.15rem; padding: 0 0.9rem; color: #94a3b8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Maintenance</div>
+        <?php foreach ($maintenanceLinks as $path => $label): ?>
+            <?php
+            $isActive = $currentPath === $path || str_starts_with($currentPath, $path . '/');
+            $linkStyle = $isActive
+                ? 'background: rgba(255,255,255,0.10); color: #fff; border-color: rgba(255,255,255,0.18);'
+                : 'background: transparent; color: #94a3b8; border-color: transparent;';
+            ?>
+            <a href="<?= e($path); ?>" style="display: block; padding: 0.7rem 0.9rem; border: 1px solid transparent; border-radius: 0.85rem; text-decoration: none; font-weight: 600; <?= $linkStyle; ?>">
                 <?= e($label); ?>
             </a>
         <?php endforeach; ?>

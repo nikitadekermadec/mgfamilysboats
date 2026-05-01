@@ -116,6 +116,15 @@ require VIEW_PATH . '/front/partials/header.php';
                         </div>
 
                         <div class="col-12">
+                            <?php
+                            $context = 'contact';
+                            $consentField = 'privacy_consent';
+                            $isChecked = old('privacy_consent', '') === '1';
+                            require VIEW_PATH . '/front/partials/rgpd_notice.php';
+                            ?>
+                        </div>
+
+                        <div class="col-12">
                             <button type="submit" class="btn btn-dark btn-lg rounded-pill px-4">Envoyer</button>
                         </div>
                     </form>

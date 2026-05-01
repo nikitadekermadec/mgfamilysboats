@@ -24,7 +24,7 @@ SQL;
     public function findByIdWithRelations(int $id): ?array
     {
         $sql = <<<SQL
-SELECT r.*, b.name AS boat_name, c.first_name, c.last_name, c.email, c.phone
+SELECT r.*, b.name AS boat_name, c.first_name, c.last_name, c.email, c.phone, c.country
 FROM reservations r
 INNER JOIN boats b ON b.id = r.boat_id
 INNER JOIN clients c ON c.id = r.client_id

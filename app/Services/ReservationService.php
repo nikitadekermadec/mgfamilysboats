@@ -208,13 +208,7 @@ class ReservationService
             $reservation = $this->reservationRepository->findByIdWithRelations($reservationId);
 
             if ($reservation) {
-                $this->emailService->send(
-                    $emailEvent,
-                    (string) $reservation['email'],
-                    'Mise à jour de votre réservation',
-                    '<p>Le statut de votre réservation est maintenant : ' . e($newStatus) . '.</p>',
-                    ['reservation_id' => $reservationId]
-                );
+                $this->emailService->sendReservationStatusUpdate($emailEvent, $reservation);
             }
         }
 

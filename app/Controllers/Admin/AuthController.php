@@ -13,6 +13,10 @@ class AuthController extends Controller
 {
     public function showLogin(): void
     {
+        if (Session::has('admin.id')) {
+            $this->redirect('/admin');
+        }
+
         $this->view('admin/auth/login', [
             'pageTitle' => 'Connexion admin',
         ]);
@@ -33,7 +37,18 @@ class AuthController extends Controller
             $this->redirect('/admin/login');
         }
 
-        $authenticated = (new AuthService())->attempt((string) $input['email'], (string) $input['password']);
+        $authService = new AuthService();
+        $normalizedEmail = strtolower(trim((string) $input['email']));
+
+        if ($authService->isLocked($normalizedEmail)) {
+            $remainingSeconds = $authService->lockRemainingSeconds($normalizedEmail);
+            $remainingMinutes = max(1, (int) ceil($remainingSeconds / 60));
+            Session::putOldInput(['email' => $input['email']]);
+            Session::flash('error', 'Trop de tentatives. Réessayez dans ' . $remainingMinutes . ' minute(s).');
+            $this->redirect('/admin/login');
+        }
+
+        $authenticated = $authService->attempt((string) $input['email'], (string) $input['password']);
 
         if (!$authenticated) {
             Session::putOldInput(['email' => $input['email']]);

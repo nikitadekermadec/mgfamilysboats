@@ -97,6 +97,41 @@ class AvailabilityService
         ];
     }
 
+    public function buildGlobalCalendarPayload(string $dateFrom, string $dateTo, ?string $today = null): array
+    {
+        $todayDate = $today ?? date('Y-m-d');
+        $rows = $this->availabilityRepository->findGlobalDateAvailability($dateFrom, $dateTo);
+        $days = [];
+
+        foreach ($rows as $row) {
+            $date = (string) $row['date'];
+            $availableCount = (int) ($row['available_count'] ?? 0);
+
+            $days[$date] = [
+                'status' => $date < $todayDate ? 'past' : ($availableCount > 0 ? 'available' : 'unavailable'),
+                'available_boats_count' => $availableCount,
+                'total_slots' => (int) ($row['total_slots'] ?? 0),
+                'reserved_count' => (int) ($row['reserved_count'] ?? 0),
+                'blocked_count' => (int) ($row['blocked_count'] ?? 0),
+            ];
+        }
+
+        return [
+            'today' => $todayDate,
+            'days' => $days,
+        ];
+    }
+
+    public function getAvailableBoatsForDate(string $date): array
+    {
+        return $this->availabilityRepository->findAvailableBoatsByDate($date);
+    }
+
+    public function findAvailableSelection(int $boatId, string $date): ?array
+    {
+        return $this->availabilityRepository->findAvailableByBoatAndDateWithBoat($boatId, $date);
+    }
+
     public function markAsReserved(int $availabilityId): bool
     {
         return $this->availabilityRepository->markStatus($availabilityId, 'reserved');

@@ -1,8 +1,8 @@
 <?php
 $pageDescription = 'Envoyez votre demande de réservation pour une sortie journée en bateau, de 09:00 à 16:00, à Marie-Galante.';
 $reservationSteps = [
-    'Choisissez le bateau qui vous convient.',
-    'Sélectionnez la date de votre sortie journée et indiquez le nombre de participants.',
+    'Choisissez une date où au moins un bateau est disponible.',
+    'Sélectionnez ensuite le bateau disponible pour cette journée.',
     'Envoyez votre demande : notre équipe confirme ensuite la journée choisie.',
 ];
 $reservationNotes = array_merge(
@@ -12,8 +12,8 @@ $reservationNotes = array_merge(
 $currentBoatId = (string) old('boat_id', $selectedBoatId ? (string) $selectedBoatId : '');
 $currentSlotDate = (string) old('slot_date', '');
 $currentAvailabilityId = (string) old('availability_id', '');
-$currentStartTime = (string) old('start_time', '');
-$currentEndTime = (string) old('end_time', '');
+$currentStartTime = (string) old('start_time', '09:00');
+$currentEndTime = (string) old('end_time', '16:00');
 $currentBoat = $selectedBoat;
 
 if ($currentBoat === null && $currentBoatId !== '') {
@@ -39,8 +39,8 @@ require VIEW_PATH . '/front/partials/header.php';
             <div class="col-lg-5">
                 <span class="eyebrow">Réservation</span>
                 <h1 class="section-title">Réservez votre sortie journée.</h1>
-                <p class="hero-subtitle">Un bateau, une date, une journée complète de 09:00 à 16:00.</p>
-                <p class="section-copy">La demande reste simple : vous choisissez le bateau, la date de votre journée, le nombre de participants et vos informations. Nous validons ensuite manuellement pour garder une expérience fluide, claire et personnalisée.</p>
+                <p class="hero-subtitle">Une date, un bateau disponible, une journée complète de 09:00 à 16:00.</p>
+                <p class="section-copy">La demande reste simple : vous choisissez d’abord une date ouverte, puis le bateau disponible ce jour-là, le nombre de participants et vos informations. Nous validons ensuite manuellement pour garder une expérience fluide, claire et personnalisée.</p>
             </div>
 
             <div class="col-lg-7">
@@ -74,7 +74,7 @@ require VIEW_PATH . '/front/partials/header.php';
                 <div class="sea-card section-shell">
                     <span class="eyebrow">Votre demande</span>
                     <h2 class="section-title section-title-sm">Choisissez votre journée en mer.</h2>
-                    <p class="section-copy mb-0">Le parcours est volontairement simple : sélection du bateau, choix d’une date disponible, puis envoi de votre demande. Chaque réservation correspond à une journée complète avec des horaires fixes : <strong>09:00 -> 16:00</strong>.</p>
+                    <p class="section-copy mb-0">Le parcours est volontairement simple : choix d’une date disponible, sélection du bateau libre ce jour-là, puis envoi de votre demande. Chaque réservation correspond à une journée complète avec des horaires fixes : <strong>09:00 -> 16:00</strong>.</p>
 
                     <form method="post" action="/reservation" class="row g-3 mt-1">
                         <?= csrf_field(); ?>
@@ -84,41 +84,22 @@ require VIEW_PATH . '/front/partials/header.php';
                         </div>
 
                         <div class="col-12">
-                            <label class="field-label" for="boat_id">Bateau *</label>
-                            <select id="boat_id" name="boat_id" required>
-                                <option value="">Sélectionnez votre bateau</option>
-                                <?php foreach ($boats as $boat): ?>
-                                    <option value="<?= e((string) $boat['id']); ?>" <?= $currentBoatId === (string) $boat['id'] ? 'selected' : ''; ?>>
-                                        <?= e((string) $boat['name']); ?> (<?= e((string) $boat['capacity']); ?> pers.)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                            <p class="section-copy mb-0" style="font-size: 0.98rem;">Choisissez d’abord le bateau. Les journées disponibles de 09:00 à 16:00 s’afficheront ensuite automatiquement.</p>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="field-label" for="participants_count">Participants *</label>
-                            <input type="number" min="1" id="participants_count" name="participants_count" value="<?= e((string) old('participants_count', '1')); ?>" required>
-                            <p class="section-copy mb-0" style="font-size: 0.95rem;">Le nombre de participants doit rester dans la capacité du bateau choisi.</p>
-                        </div>
-
-                        <div class="col-12">
                             <div
                                 class="reservation-picker"
                                 data-reservation-picker
                                 data-selected-date="<?= e($currentSlotDate); ?>"
                                 data-selected-slot-id="<?= e($currentAvailabilityId); ?>"
+                                data-selected-boat-id="<?= e($currentBoatId); ?>"
                             >
                                 <div class="reservation-picker__header">
                                     <div>
                                         <div class="form-section-label mb-2">Disponibilités journée</div>
                                         <h3 class="reservation-picker__title">Choisissez votre date.</h3>
-                                        <p class="reservation-picker__subtitle">Une date disponible correspond à une seule sortie journée, toujours programmée de 09:00 à 16:00. Les journées déjà réservées ou bloquées restent visibles, mais ne sont pas réservables.</p>
+                                        <p class="reservation-picker__subtitle">Une date est disponible dès qu’au moins un bateau actif est libre pour la sortie journée de 09:00 à 16:00. Les journées où tous les bateaux sont réservés ou bloqués ne sont pas sélectionnables.</p>
                                     </div>
                                     <div class="reservation-picker__legend" aria-label="Légende du calendrier">
                                         <span class="reservation-legend-pill is-available">Journée disponible</span>
-                                        <span class="reservation-legend-pill is-full">Journée réservée</span>
-                                        <span class="reservation-legend-pill is-unavailable">Journée bloquée</span>
+                                        <span class="reservation-legend-pill is-unavailable">Journée indisponible</span>
                                         <span class="reservation-legend-pill is-past">Journée passée</span>
                                     </div>
                                 </div>
@@ -156,15 +137,15 @@ require VIEW_PATH . '/front/partials/header.php';
                                                     <p class="reservation-calendar__label">Date choisie</p>
                                                     <h4 id="reservation-slots-title" class="reservation-slots__title" data-slots-title>Choisissez une date</h4>
                                                 </div>
-                                                <div class="reservation-slots__summary" data-slots-summary>Choisissez une date disponible pour afficher le détail de votre journée de 09:00 à 16:00.</div>
+                                                <div class="reservation-slots__summary" data-slots-summary>Choisissez une date disponible pour afficher les bateaux libres ce jour-là.</div>
                                             </div>
 
-                                            <div class="reservation-slots__list" data-slots-list role="listbox" aria-label="Journée disponible à sélectionner"></div>
+                                            <div class="reservation-slots__list reservation-boat-options" data-boats-list role="listbox" aria-label="Bateaux disponibles à sélectionner"></div>
 
                                             <div class="reservation-selection-summary" data-selection-summary>
                                                 <p class="reservation-selection-summary__eyebrow">Votre journée</p>
                                                 <strong data-selection-label>Aucune journée choisie</strong>
-                                                <span data-selection-detail>Le bouton d’envoi s’active dès qu’une date disponible est sélectionnée.</span>
+                                                <span data-selection-detail>Le bouton d’envoi s’active dès qu’une date et un bateau disponible sont sélectionnés.</span>
                                             </div>
                                         </div>
                                     </section>
@@ -172,10 +153,17 @@ require VIEW_PATH . '/front/partials/header.php';
                             </div>
                         </div>
 
+                        <input type="hidden" id="boat_id" name="boat_id" value="<?= e($currentBoatId); ?>" required>
                         <input type="hidden" id="slot_date" name="slot_date" value="<?= e($currentSlotDate); ?>" required>
                         <input type="hidden" id="availability_id" name="availability_id" value="<?= e($currentAvailabilityId); ?>" required>
                         <input type="hidden" id="start_time" name="start_time" value="<?= e($currentStartTime); ?>" required>
                         <input type="hidden" id="end_time" name="end_time" value="<?= e($currentEndTime); ?>" required>
+
+                        <div class="col-md-6">
+                            <label class="field-label" for="participants_count">Participants *</label>
+                            <input type="number" min="1" id="participants_count" name="participants_count" value="<?= e((string) old('participants_count', '1')); ?>" required>
+                            <p class="section-copy mb-0" data-participants-help style="font-size: 0.95rem;">Choisissez un bateau pour ajuster la capacité maximale.</p>
+                        </div>
 
                         <div class="col-12">
                             <div class="form-section-label">Vos coordonnées</div>
@@ -213,6 +201,15 @@ require VIEW_PATH . '/front/partials/header.php';
                         </div>
 
                         <div class="col-12">
+                            <?php
+                            $context = 'reservation';
+                            $consentField = 'privacy_consent';
+                            $isChecked = old('privacy_consent', '') === '1';
+                            require VIEW_PATH . '/front/partials/rgpd_notice.php';
+                            ?>
+                        </div>
+
+                        <div class="col-12">
                             <button type="submit" class="btn btn-dark btn-lg rounded-pill px-4 reservation-submit" data-reservation-submit disabled>Envoyer ma demande pour la journée</button>
                         </div>
                     </form>
@@ -221,7 +218,7 @@ require VIEW_PATH . '/front/partials/header.php';
 
             <div class="col-12">
                 <div class="sea-card section-shell mb-4">
-                    <span class="eyebrow">Bateau sélectionné</span>
+                    <span class="eyebrow">Choix du bateau</span>
                     <div class="selected-boat-card">
                         <div class="media-frame selected-boat-media">
                             <img src="<?= e((string) $currentBoatMedia['src']); ?>" alt="<?= e((string) $currentBoatMedia['alt']); ?>">
@@ -234,7 +231,7 @@ require VIEW_PATH . '/front/partials/header.php';
                                     <span class="meta-pill"><i class="bi bi-clock"></i>09:00 -> 16:00</span>
                                 </div>
                             <?php endif; ?>
-                            <p><?= e((string) ($currentBoat['short_description'] ?? 'Vous pouvez pré-sélectionner un bateau depuis la flotte pour accélérer votre demande de réservation journée.')); ?></p>
+                            <p><?= e((string) ($currentBoat['short_description'] ?? 'Après avoir choisi une date, les bateaux disponibles ce jour-là apparaissent directement dans le formulaire.')); ?></p>
                         </div>
                     </div>
                 </div>
@@ -243,8 +240,8 @@ require VIEW_PATH . '/front/partials/header.php';
                     <span class="eyebrow">Calendrier</span>
                     <h2 class="section-title section-title-sm">Comprendre les journées affichées.</h2>
                     <div class="reservation-side-note">
-                        <p>Le calendrier se base sur les journées réellement ouvertes dans le back-office.</p>
-                        <p>Une date disponible correspond toujours à une seule sortie journée, de 09:00 à 16:00. Les détails techniques restent gérés automatiquement par le système.</p>
+                        <p>Le calendrier se base sur les journées réellement ouvertes dans le back-office, tous bateaux actifs confondus.</p>
+                        <p>Une date reste disponible tant qu’au moins un bateau est libre. Après sélection de la date, seuls les bateaux disponibles ce jour-là sont proposés.</p>
                     </div>
                 </div>
 
@@ -263,12 +260,14 @@ require VIEW_PATH . '/front/partials/header.php';
 
 <script id="reservation-calendar-data" type="application/json">
 <?= json_encode(
-    [
-        'today' => (string) ($reservationCalendarConfig['today'] ?? date('Y-m-d')),
-        'locale' => (string) ($reservationCalendarConfig['locale'] ?? 'fr-FR'),
-        'monthStart' => $currentSlotDate !== '' ? substr($currentSlotDate, 0, 7) . '-01' : (string) ($reservationCalendarConfig['monthStart'] ?? date('Y-m-01')),
-        'endpoint' => (string) ($reservationCalendarConfig['endpoint'] ?? '/reservation/availabilities'),
-    ],
+	    [
+	        'today' => (string) ($reservationCalendarConfig['today'] ?? date('Y-m-d')),
+	        'locale' => (string) ($reservationCalendarConfig['locale'] ?? 'fr-FR'),
+	        'monthStart' => $currentSlotDate !== '' ? substr($currentSlotDate, 0, 7) . '-01' : (string) ($reservationCalendarConfig['monthStart'] ?? date('Y-m-01')),
+	        'endpoint' => (string) ($reservationCalendarConfig['endpoint'] ?? '/reservation/availabilities'),
+	        'datesEndpoint' => (string) ($reservationCalendarConfig['datesEndpoint'] ?? '/reservation/availability-dates'),
+	        'boatsEndpoint' => (string) ($reservationCalendarConfig['boatsEndpoint'] ?? '/reservation/available-boats'),
+	    ],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
 ); ?>
 </script>

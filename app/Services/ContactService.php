@@ -28,13 +28,17 @@ class ContactService
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
 
-        $this->emailService->send(
-            'contact_notification',
-            (string) config('mail.admin_address'),
-            'Nouveau message de contact',
-            '<p>Nouveau message de ' . e((string) $payload['full_name']) . '</p>',
-            ['contact_id' => $id]
-        );
+        $contactData = [
+            'id' => $id,
+            'full_name' => (string) $payload['full_name'],
+            'email' => (string) $payload['email'],
+            'phone' => (string) ($payload['phone'] ?? ''),
+            'subject' => (string) ($payload['subject'] ?? ''),
+            'message' => (string) $payload['message'],
+        ];
+
+        $this->emailService->sendContactMessageToAdmin($contactData);
+        $this->emailService->sendContactAcknowledgementToClient($contactData);
 
         return $id;
     }

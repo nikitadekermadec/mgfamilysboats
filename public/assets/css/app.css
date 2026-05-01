@@ -750,6 +750,132 @@ textarea {
     letter-spacing: 0.14em;
 }
 
+.rgpd-card {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem 1.05rem;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(17, 101, 140, 0.14);
+    background:
+        radial-gradient(circle at top right, rgba(128, 215, 244, 0.12), transparent 30%),
+        rgba(247, 251, 254, 0.92);
+}
+
+.rgpd-card__header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.85rem;
+    align-items: start;
+}
+
+.rgpd-card__header strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--brand-deep);
+}
+
+.rgpd-card__header p,
+.rgpd-list,
+.rgpd-consent span {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.65;
+}
+
+.rgpd-list {
+    padding-left: 1.1rem;
+}
+
+.rgpd-list li + li {
+    margin-top: 0.3rem;
+}
+
+.rgpd-consent {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    font-size: 0.95rem;
+}
+
+.rgpd-consent input {
+    margin-top: 0.2rem;
+}
+
+.rgpd-consent a,
+.rgpd-list a {
+    color: var(--brand-deep);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.legal-note {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.1rem;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(176, 100, 17, 0.2);
+    background: rgba(255, 249, 240, 0.96);
+}
+
+.legal-note strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #8a5610;
+}
+
+.legal-note p {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.65;
+}
+
+.legal-card {
+    height: 100%;
+}
+
+.legal-list {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0;
+}
+
+.legal-list div {
+    display: grid;
+    gap: 0.2rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid rgba(17, 101, 140, 0.1);
+}
+
+.legal-list div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.legal-list dt {
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-deep);
+}
+
+.legal-list dd {
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.65;
+}
+
+.legal-bullet-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+}
+
+.legal-bullet-list li + li {
+    margin-top: 0.45rem;
+}
+
 .selected-boat-card {
     display: grid;
     gap: 1rem;
@@ -1141,6 +1267,52 @@ textarea {
     color: inherit;
 }
 
+.reservation-boat-options {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.reservation-boat-option {
+    grid-template-columns: 7rem 1fr;
+    align-items: stretch;
+    gap: 0.9rem;
+    min-height: 8.5rem;
+    padding: 0.8rem;
+}
+
+.reservation-boat-option__media {
+    display: block;
+    overflow: hidden;
+    min-height: 7rem;
+    border-radius: 1rem;
+    background: rgba(13, 66, 101, 0.08);
+}
+
+.reservation-boat-option__media img {
+    width: 100%;
+    height: 100%;
+    min-height: 7rem;
+    object-fit: cover;
+    display: block;
+}
+
+.reservation-boat-option__body {
+    display: grid;
+    align-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.reservation-boat-option__description {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.reservation-boat-option.is-selected .reservation-boat-option__description {
+    color: inherit;
+    opacity: 0.88;
+}
+
 .reservation-slot-empty {
     padding: 1rem;
     border-radius: 1.2rem;
@@ -1462,5 +1634,13 @@ textarea {
 
     .reservation-slot {
         padding: 0.92rem;
+    }
+
+    .reservation-boat-option {
+        grid-template-columns: 1fr;
+    }
+
+    .reservation-boat-option__media {
+        aspect-ratio: 16 / 9;
     }
 }

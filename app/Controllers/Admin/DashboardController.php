@@ -38,7 +38,7 @@ class DashboardController extends Controller
         }
 
         $this->view('admin/dashboard/index', [
-            'pageTitle' => 'Dashboard',
+            'pageTitle' => 'Tableau de bord',
             'stats' => $stats,
         ]);
     }

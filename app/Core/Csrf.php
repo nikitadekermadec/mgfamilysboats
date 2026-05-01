@@ -27,6 +27,14 @@ class Csrf
         return $stored !== '' && hash_equals($stored, $token);
     }
 
+    public static function rotate(): string
+    {
+        $token = bin2hex(random_bytes(32));
+        Session::set(self::sessionKey(), $token);
+
+        return $token;
+    }
+
     private static function sessionKey(): string
     {
         return '_csrf_token';

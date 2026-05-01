@@ -28,16 +28,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const config = JSON.parse(dataNode.textContent);
     const locale = config.locale || "fr-FR";
-    const endpoint = config.endpoint || "/reservation/availabilities";
+    const datesEndpoint = config.datesEndpoint || "/reservation/availability-dates";
+    const boatsEndpoint = config.boatsEndpoint || "/reservation/available-boats";
     const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
     const dayFormatter = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
 
     const boatInput = document.getElementById("boat_id");
+    const participantsInput = document.getElementById("participants_count");
+    const participantsHelpNode = document.querySelector("[data-participants-help]");
     const gridNode = reservationPicker.querySelector("[data-calendar-grid]");
     const monthNode = reservationPicker.querySelector("[data-calendar-month]");
     const slotsTitleNode = reservationPicker.querySelector("[data-slots-title]");
     const slotsSummaryNode = reservationPicker.querySelector("[data-slots-summary]");
-    const slotsListNode = reservationPicker.querySelector("[data-slots-list]");
+    const boatsListNode = reservationPicker.querySelector("[data-boats-list]");
     const selectionLabelNode = reservationPicker.querySelector("[data-selection-label]");
     const selectionDetailNode = reservationPicker.querySelector("[data-selection-detail]");
     const submitButton = document.querySelector("[data-reservation-submit]");
@@ -50,16 +53,22 @@ document.addEventListener("DOMContentLoaded", function () {
     const endTimeInput = document.getElementById("end_time");
 
     const selectedDateFromMarkup = reservationPicker.dataset.selectedDate || "";
+    const selectedBoatIdFromMarkup = reservationPicker.dataset.selectedBoatId || "";
     const selectedSlotIdFromMarkup = reservationPicker.dataset.selectedSlotId || "";
 
     const state = {
         monthDate: toMonthDate(config.monthStart || config.today),
         today: config.today || toIsoDate(new Date()),
         selectedDate: selectedDateFromMarkup,
-        selectedSlotId: selectedSlotIdFromMarkup,
+        selectedBoatId: selectedBoatIdFromMarkup,
+        selectedAvailabilityId: selectedSlotIdFromMarkup,
+        selectedBoatCapacity: 0,
         calendarDays: {},
-        isLoading: false,
+        availableBoats: [],
+        isLoadingDates: false,
+        isLoadingBoats: false,
         errorMessage: "",
+        boatsErrorMessage: "",
     };
 
     function toMonthDate(isoDate) {
@@ -93,10 +102,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
     }
 
-    function getSelectedBoatId() {
-        return boatInput ? boatInput.value : "";
-    }
-
     function getDayData(isoDate) {
         return state.calendarDays[isoDate] || null;
     }
@@ -110,39 +115,27 @@ document.addEventListener("DOMContentLoaded", function () {
         return dayData ? dayData.status || "unavailable" : "unavailable";
     }
 
-    function getUnavailableReason(slots) {
-        const blockedSlot = slots.find(function (slot) {
-            return (slot.status === "blocked" || slot.status === "unavailable") && slot.block_reason;
-        });
-
-        return blockedSlot ? blockedSlot.block_reason : "Journée bloquée";
-    }
-
     function getDayMeta(isoDate) {
         const dayData = getDayData(isoDate);
         const status = getDayStatus(isoDate);
-        const slots = dayData ? dayData.slots || [] : [];
+        const availableCount = dayData ? Number(dayData.available_boats_count || 0) : 0;
 
         if (status === "past") {
             return { state: "Passée", note: "Date non réservable", count: "" };
         }
 
-        if (status === "full") {
-            return { state: "Réservée", note: "Journée déjà réservée", count: "" };
-        }
-
         if (status === "unavailable") {
             return {
-                state: "Bloquée",
-                note: getUnavailableReason(slots),
+                state: "Indisponible",
+                note: "Aucun bateau libre",
                 count: "",
             };
         }
 
         return {
             state: "Disponible",
-            note: "Sortie journée 09:00 à 16:00",
-            count: "J",
+            note: availableCount + " bateau" + (availableCount > 1 ? "x" : "") + " libre" + (availableCount > 1 ? "s" : ""),
+            count: String(availableCount),
         };
     }
 
@@ -151,49 +144,62 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function clearSelection() {
-        state.selectedSlotId = "";
+        state.selectedBoatId = "";
+        state.selectedAvailabilityId = "";
+        state.selectedBoatCapacity = 0;
+        state.availableBoats = [];
+        if (boatInput) {
+            boatInput.value = "";
+        }
         slotDateInput.value = "";
         availabilityInput.value = "";
-        startTimeInput.value = "";
-        endTimeInput.value = "";
+        startTimeInput.value = "09:00";
+        endTimeInput.value = "16:00";
+        syncParticipantsCapacity();
     }
 
     function syncSubmitState() {
-        const isReady = Boolean(slotDateInput.value && availabilityInput.value && startTimeInput.value && endTimeInput.value);
+        const participantCount = participantsInput ? Number(participantsInput.value || 0) : 0;
+        const participantReady = state.selectedBoatCapacity > 0
+            && participantCount >= 1
+            && participantCount <= state.selectedBoatCapacity;
+        const isReady = Boolean(
+            slotDateInput.value
+            && boatInput.value
+            && availabilityInput.value
+            && startTimeInput.value
+            && endTimeInput.value
+            && participantReady
+        );
         submitButton.disabled = !isReady;
     }
 
-    function syncSelectionWithLoadedMonth() {
-        if (!state.selectedDate) {
-            clearSelection();
+    function syncParticipantsCapacity() {
+        if (!participantsInput) {
             return;
         }
 
-        const dayData = getDayData(state.selectedDate);
+        if (state.selectedBoatCapacity > 0) {
+            participantsInput.max = String(state.selectedBoatCapacity);
 
-        if (!dayData || getDayStatus(state.selectedDate) !== "available") {
-            state.selectedDate = "";
-            clearSelection();
-            return;
+            if (Number(participantsInput.value || 0) > state.selectedBoatCapacity) {
+                participantsInput.value = String(state.selectedBoatCapacity);
+            }
+
+            if (Number(participantsInput.value || 0) < 1) {
+                participantsInput.value = "1";
+            }
+
+            if (participantsHelpNode) {
+                participantsHelpNode.textContent = "Capacité maximale du bateau choisi : " + state.selectedBoatCapacity + " personne" + (state.selectedBoatCapacity > 1 ? "s." : ".");
+            }
+        } else {
+            participantsInput.removeAttribute("max");
+
+            if (participantsHelpNode) {
+                participantsHelpNode.textContent = "Choisissez un bateau pour ajuster la capacité maximale.";
+            }
         }
-
-        const selectedSlot = (dayData.slots || []).find(function (slot) {
-            return String(slot.id) === String(state.selectedSlotId) && slot.status === "available";
-        });
-
-        if (!selectedSlot) {
-            state.selectedSlotId = "";
-            availabilityInput.value = "";
-            startTimeInput.value = "";
-            endTimeInput.value = "";
-            slotDateInput.value = state.selectedDate;
-            return;
-        }
-
-        slotDateInput.value = state.selectedDate;
-        availabilityInput.value = String(selectedSlot.id);
-        startTimeInput.value = selectedSlot.start;
-        endTimeInput.value = selectedSlot.end;
     }
 
     function renderCalendar() {
@@ -224,7 +230,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 inCurrentMonth ? "" : "is-outside-month",
                 isSelected ? "is-selected" : "",
             ].join(" ").trim();
-            button.disabled = state.isLoading || !inCurrentMonth || !canSelectDay(isoDate);
+            button.disabled = state.isLoadingDates || !inCurrentMonth || !canSelectDay(isoDate);
             button.dataset.date = isoDate;
             button.setAttribute("aria-pressed", isSelected ? "true" : "false");
             button.setAttribute("aria-label", formatDayLabel(isoDate) + " - " + meta.state);
@@ -243,13 +249,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function renderSlots() {
-        if (state.isLoading) {
+    function renderBoats() {
+        if (state.isLoadingDates) {
             slotsTitleNode.textContent = "Chargement en cours";
-            slotsSummaryNode.textContent = "Les journées disponibles du mois sont en cours de chargement.";
-            slotsListNode.innerHTML = '<div class="reservation-slot-empty">Chargement des journées...</div>';
+            slotsSummaryNode.textContent = "Les dates disponibles du mois sont en cours de chargement.";
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">Chargement des journées...</div>';
             selectionLabelNode.textContent = "Chargement";
-            selectionDetailNode.textContent = "Le calendrier se synchronise avec les journées réellement ouvertes.";
+            selectionDetailNode.textContent = "Le calendrier se synchronise avec les bateaux réellement disponibles.";
             syncSubmitState();
             return;
         }
@@ -257,20 +263,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (state.errorMessage) {
             slotsTitleNode.textContent = "Journées indisponibles";
             slotsSummaryNode.textContent = "Impossible d’afficher les journées disponibles pour le moment.";
-            slotsListNode.innerHTML = '<div class="reservation-slot-empty">' + state.errorMessage + "</div>";
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">' + escapeHtml(state.errorMessage) + "</div>";
             selectionLabelNode.textContent = "Aucune journée choisie";
-            selectionDetailNode.textContent = "Réessayez ou choisissez un autre bateau.";
-            clearSelection();
-            syncSubmitState();
-            return;
-        }
-
-        if (!getSelectedBoatId()) {
-            slotsTitleNode.textContent = "Choisissez un bateau";
-            slotsSummaryNode.textContent = "Sélectionnez d’abord un bateau pour afficher ses journées disponibles.";
-            slotsListNode.innerHTML = '<div class="reservation-slot-empty">Les journées disponibles seront chargées automatiquement après le choix du bateau.</div>';
-            selectionLabelNode.textContent = "Aucune journée choisie";
-            selectionDetailNode.textContent = "La journée choisie sera rattachée automatiquement à votre demande.";
+            selectionDetailNode.textContent = "Réessayez dans un instant.";
             clearSelection();
             syncSubmitState();
             return;
@@ -278,30 +273,26 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!state.selectedDate) {
             slotsTitleNode.textContent = "Choisissez une date";
-            slotsSummaryNode.textContent = "Choisissez une journée disponible pour afficher le détail 09:00 à 16:00.";
-            slotsListNode.innerHTML = '<div class="reservation-slot-empty">La journée sélectionnable apparaîtra ici dès qu’une date disponible est choisie.</div>';
+            slotsSummaryNode.textContent = "Choisissez une journée disponible pour afficher les bateaux libres de 09:00 à 16:00.";
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">Les bateaux disponibles apparaîtront ici après le choix d’une date.</div>';
             selectionLabelNode.textContent = "Aucune journée choisie";
-            selectionDetailNode.textContent = "Le bouton d’envoi s’active dès qu’une date disponible est sélectionnée.";
+            selectionDetailNode.textContent = "Le bouton d’envoi s’active dès qu’une date et un bateau sont sélectionnés.";
             syncSubmitState();
             return;
         }
 
         const dayData = getDayData(state.selectedDate);
         const status = getDayStatus(state.selectedDate);
-        const slots = dayData ? dayData.slots || [] : [];
-
         slotsTitleNode.textContent = formatDayLabel(state.selectedDate);
 
         if (status !== "available") {
-            if (status === "full") {
-                slotsSummaryNode.textContent = "Cette journée est déjà réservée.";
-            } else if (status === "unavailable") {
-                slotsSummaryNode.textContent = "Cette journée est bloquée.";
+            if (status === "unavailable") {
+                slotsSummaryNode.textContent = "Aucun bateau n’est disponible ce jour-là.";
             } else {
                 slotsSummaryNode.textContent = "Cette journée ne peut pas être réservée.";
             }
 
-            slotsListNode.innerHTML = '<div class="reservation-slot-empty">Aucune journée réservable pour cette date.</div>';
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">Choisissez une autre date disponible pour continuer.</div>';
             selectionLabelNode.textContent = "Aucune journée choisie";
             selectionDetailNode.textContent = "Sélectionnez une autre journée disponible pour continuer.";
             clearSelection();
@@ -309,91 +300,77 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        slotsSummaryNode.textContent = "Sortie journée disponible de 09:00 à 16:00.";
-        slotsListNode.innerHTML = "";
+        if (state.isLoadingBoats) {
+            slotsSummaryNode.textContent = "Chargement des bateaux disponibles pour cette date.";
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">Chargement des bateaux disponibles...</div>';
+            selectionLabelNode.textContent = formatDayLabel(state.selectedDate);
+            selectionDetailNode.textContent = "La journée complète reste fixée de 09:00 à 16:00.";
+            syncSubmitState();
+            return;
+        }
 
-        slots.forEach(function (slot) {
-            const slotUiStatus = mapSlotStatus(slot.status);
-            const isSelected = String(slot.id) === String(state.selectedSlotId);
+        if (state.boatsErrorMessage) {
+            slotsSummaryNode.textContent = "Impossible d’afficher les bateaux disponibles pour cette date.";
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">' + escapeHtml(state.boatsErrorMessage) + "</div>";
+            syncSubmitState();
+            return;
+        }
+
+        slotsSummaryNode.textContent = "Bateaux disponibles pour une sortie journée de 09:00 à 16:00.";
+        boatsListNode.innerHTML = "";
+
+        if (state.availableBoats.length === 0) {
+            boatsListNode.innerHTML = '<div class="reservation-slot-empty">Aucun bateau disponible pour cette date.</div>';
+            selectionLabelNode.textContent = formatDayLabel(state.selectedDate);
+            selectionDetailNode.textContent = "Choisissez une autre date disponible pour continuer.";
+            syncSubmitState();
+            return;
+        }
+
+        state.availableBoats.forEach(function (boat) {
+            const isSelected = String(boat.id) === String(state.selectedBoatId);
             const button = document.createElement("button");
             button.type = "button";
             button.className = [
                 "reservation-slot",
-                "is-" + slotUiStatus,
+                "reservation-boat-option",
+                "is-available",
                 isSelected ? "is-selected" : "",
             ].join(" ").trim();
-            button.disabled = slot.status !== "available";
-            button.dataset.slotId = String(slot.id);
-            button.dataset.slotStart = slot.start;
-            button.dataset.slotEnd = slot.end;
-            button.dataset.slotDate = state.selectedDate;
+            button.dataset.boatId = String(boat.id);
+            button.dataset.availabilityId = String(boat.availability_id);
+            button.dataset.capacity = String(boat.capacity);
+            button.dataset.slotStart = boat.start_time || "09:00";
+            button.dataset.slotEnd = boat.end_time || "16:00";
             button.setAttribute("role", "option");
             button.setAttribute("aria-selected", isSelected ? "true" : "false");
 
             button.innerHTML =
-                '<span class="reservation-slot__time">Journée complète · ' + slot.start + " -> " + slot.end + "</span>" +
-                '<span class="reservation-slot__meta">' +
-                    '<span class="reservation-slot__status">' + slotStateLabel(slot.status) + "</span>" +
-                    '<span class="reservation-slot__capacity">' + slotCapacityLabel(slot) + "</span>" +
+                '<span class="reservation-boat-option__media">' +
+                    '<img src="' + escapeHtml(boat.image && boat.image.src ? boat.image.src : "") + '" alt="' + escapeHtml(boat.image && boat.image.alt ? boat.image.alt : boat.name) + '">' +
+                "</span>" +
+                '<span class="reservation-boat-option__body">' +
+                    '<span class="reservation-slot__time">' + escapeHtml(boat.name) + "</span>" +
+                    '<span class="reservation-slot__meta">' +
+                        '<span class="reservation-slot__status">Disponible</span>' +
+                        '<span class="reservation-slot__capacity">' + Number(boat.capacity) + " pers. · " + escapeHtml(boat.start_time || "09:00") + " à " + escapeHtml(boat.end_time || "16:00") + "</span>" +
+                    "</span>" +
+                    (boat.short_description ? '<span class="reservation-boat-option__description">' + escapeHtml(boat.short_description) + "</span>" : "") +
                 "</span>";
 
-            slotsListNode.appendChild(button);
+            boatsListNode.appendChild(button);
 
             if (isSelected) {
-                availabilityInput.value = String(slot.id);
-                startTimeInput.value = slot.start;
-                endTimeInput.value = slot.end;
-                selectionLabelNode.textContent = formatDayLabel(state.selectedDate);
-                selectionDetailNode.textContent = "Journée complète de 09:00 à 16:00. La référence technique reste gérée automatiquement.";
+                applyBoatSelection(boat);
             }
         });
 
         if (!availabilityInput.value) {
-            selectionLabelNode.textContent = "Journée à confirmer";
-            selectionDetailNode.textContent = "Sélectionnez la journée disponible ci-dessus pour l’ajouter à votre demande.";
+            selectionLabelNode.textContent = formatDayLabel(state.selectedDate);
+            selectionDetailNode.textContent = "Sélectionnez un bateau disponible pour cette date.";
         }
 
         syncSubmitState();
-    }
-
-    function slotCapacityLabel(slot) {
-        if (slot.status === "reserved") {
-            return "Journée réservée";
-        }
-
-        if ((slot.status === "blocked" || slot.status === "unavailable") && slot.block_reason) {
-            return slot.block_reason;
-        }
-
-        if (slot.status === "available") {
-            return "09:00 à 16:00";
-        }
-
-        return "";
-    }
-
-    function mapSlotStatus(status) {
-        if (status === "reserved") {
-            return "full";
-        }
-
-        if (status === "blocked" || status === "unavailable") {
-            return "unavailable";
-        }
-
-        return "available";
-    }
-
-    function slotStateLabel(status) {
-        if (status === "reserved") {
-            return "Journée réservée";
-        }
-
-        if (status === "blocked" || status === "unavailable") {
-            return "Journée bloquée";
-        }
-
-        return "Journée disponible";
     }
 
     function selectDate(isoDate) {
@@ -405,43 +382,51 @@ document.addEventListener("DOMContentLoaded", function () {
         clearSelection();
         slotDateInput.value = isoDate;
         renderCalendar();
-        renderSlots();
+        renderBoats();
+        loadBoatsForDate();
     }
 
-    function selectSlot(button) {
-        state.selectedSlotId = button.dataset.slotId;
-        slotDateInput.value = button.dataset.slotDate;
-        availabilityInput.value = button.dataset.slotId;
-        startTimeInput.value = button.dataset.slotStart;
-        endTimeInput.value = button.dataset.slotEnd;
-        renderSlots();
-    }
+    function selectBoat(button) {
+        const boat = state.availableBoats.find(function (candidate) {
+            return String(candidate.id) === String(button.dataset.boatId)
+                && String(candidate.availability_id) === String(button.dataset.availabilityId);
+        });
 
-    async function loadAvailabilities() {
-        const boatId = getSelectedBoatId();
-
-        state.errorMessage = "";
-        state.calendarDays = {};
-
-        if (!boatId) {
-            state.selectedDate = "";
-            clearSelection();
-            renderCalendar();
-            renderSlots();
+        if (!boat) {
             return;
         }
 
-        state.isLoading = true;
+        applyBoatSelection(boat);
+        renderBoats();
+    }
+
+    function applyBoatSelection(boat) {
+        state.selectedBoatId = String(boat.id);
+        state.selectedAvailabilityId = String(boat.availability_id);
+        state.selectedBoatCapacity = Number(boat.capacity || 0);
+        boatInput.value = state.selectedBoatId;
+        availabilityInput.value = state.selectedAvailabilityId;
+        slotDateInput.value = state.selectedDate;
+        startTimeInput.value = boat.start_time || "09:00";
+        endTimeInput.value = boat.end_time || "16:00";
+        syncParticipantsCapacity();
+        selectionLabelNode.textContent = formatDayLabel(state.selectedDate) + " · " + boat.name;
+        selectionDetailNode.textContent = "Journée complète de " + (boat.start_time || "09:00") + " à " + (boat.end_time || "16:00") + ". Capacité : " + boat.capacity + " personne" + (Number(boat.capacity) > 1 ? "s." : ".");
+        syncSubmitState();
+    }
+
+    async function loadAvailabilityDates() {
+        state.errorMessage = "";
+        state.calendarDays = {};
+        state.isLoadingDates = true;
         renderCalendar();
-        renderSlots();
+        renderBoats();
 
         try {
-            // The client only fetches a normalized monthly payload produced by the backend.
             const search = new URLSearchParams({
-                boat_id: boatId,
                 month: getMonthKey(state.monthDate),
             });
-            const response = await fetch(endpoint + "?" + search.toString(), {
+            const response = await fetch(datesEndpoint + "?" + search.toString(), {
                 headers: {
                     "X-Requested-With": "XMLHttpRequest",
                     Accept: "application/json",
@@ -461,16 +446,88 @@ document.addEventListener("DOMContentLoaded", function () {
                 clearSelection();
             }
 
-            syncSelectionWithLoadedMonth();
+            if (state.selectedDate && getDayStatus(state.selectedDate) !== "available") {
+                state.selectedDate = "";
+                clearSelection();
+            }
         } catch (error) {
             state.selectedDate = "";
             clearSelection();
             state.errorMessage = error instanceof Error ? error.message : "Chargement impossible.";
         } finally {
-            state.isLoading = false;
+            state.isLoadingDates = false;
             renderCalendar();
-            renderSlots();
+            renderBoats();
+
+            if (state.selectedDate) {
+                loadBoatsForDate();
+            }
         }
+    }
+
+    async function loadBoatsForDate() {
+        if (!state.selectedDate) {
+            return;
+        }
+
+        state.boatsErrorMessage = "";
+        state.availableBoats = [];
+        state.isLoadingBoats = true;
+        renderBoats();
+
+        try {
+            const search = new URLSearchParams({
+                date: state.selectedDate,
+            });
+            const response = await fetch(boatsEndpoint + "?" + search.toString(), {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    Accept: "application/json",
+                },
+            });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                throw new Error(payload.message || "Chargement impossible.");
+            }
+
+            state.availableBoats = payload.boats || [];
+
+            const selectedBoat = state.availableBoats.find(function (boat) {
+                return String(boat.id) === String(state.selectedBoatId);
+            });
+
+            if (selectedBoat) {
+                applyBoatSelection(selectedBoat);
+            } else {
+                state.selectedBoatId = "";
+                state.selectedAvailabilityId = "";
+                state.selectedBoatCapacity = 0;
+                boatInput.value = "";
+                availabilityInput.value = "";
+                syncParticipantsCapacity();
+            }
+        } catch (error) {
+            state.selectedBoatId = "";
+            state.selectedAvailabilityId = "";
+            state.selectedBoatCapacity = 0;
+            boatInput.value = "";
+            availabilityInput.value = "";
+            state.boatsErrorMessage = error instanceof Error ? error.message : "Chargement impossible.";
+            syncParticipantsCapacity();
+        } finally {
+            state.isLoadingBoats = false;
+            renderBoats();
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 
     gridNode.addEventListener("click", function (event) {
@@ -483,32 +540,28 @@ document.addEventListener("DOMContentLoaded", function () {
         selectDate(target.dataset.date);
     });
 
-    slotsListNode.addEventListener("click", function (event) {
-        const target = event.target.closest(".reservation-slot");
+    boatsListNode.addEventListener("click", function (event) {
+        const target = event.target.closest(".reservation-boat-option");
 
         if (!target || target.disabled) {
             return;
         }
 
-        selectSlot(target);
+        selectBoat(target);
     });
 
     prevButton.addEventListener("click", function () {
         state.monthDate = new Date(state.monthDate.getFullYear(), state.monthDate.getMonth() - 1, 1);
-        loadAvailabilities();
+        loadAvailabilityDates();
     });
 
     nextButton.addEventListener("click", function () {
         state.monthDate = new Date(state.monthDate.getFullYear(), state.monthDate.getMonth() + 1, 1);
-        loadAvailabilities();
+        loadAvailabilityDates();
     });
 
-    if (boatInput) {
-        boatInput.addEventListener("change", function () {
-            state.selectedDate = "";
-            clearSelection();
-            loadAvailabilities();
-        });
+    if (participantsInput) {
+        participantsInput.addEventListener("input", syncSubmitState);
     }
 
     if (state.selectedDate) {
@@ -516,6 +569,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     renderCalendar();
-    renderSlots();
-    loadAvailabilities();
+    renderBoats();
+    loadAvailabilityDates();
 });

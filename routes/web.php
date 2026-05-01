@@ -15,6 +15,8 @@ $router->get('/boats/{slug}', [BoatController::class, 'show']);
 
 $router->get('/reservation', [ReservationController::class, 'create']);
 $router->get('/reservation/availabilities', [ReservationController::class, 'availabilities']);
+$router->get('/reservation/availability-dates', [ReservationController::class, 'availabilityDates']);
+$router->get('/reservation/available-boats', [ReservationController::class, 'availableBoats']);
 $router->post('/reservation', [ReservationController::class, 'store'], [CsrfMiddleware::class]);
 $router->get('/reservation/success', [ReservationController::class, 'success']);
 

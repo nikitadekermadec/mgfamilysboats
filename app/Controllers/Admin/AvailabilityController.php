@@ -30,7 +30,7 @@ class AvailabilityController extends Controller
         }
 
         $this->view('admin/availabilities/index', [
-            'pageTitle' => 'Disponibilités',
+            'pageTitle' => 'Calendrier',
             'availabilities' => $availabilities,
             'boats' => $boats,
         ]);
@@ -47,14 +47,14 @@ class AvailabilityController extends Controller
         ]);
 
         if (!$validation['valid']) {
-            Session::flash('error', 'Merci de corriger les champs de la disponibilité.');
+            Session::flash('error', 'Merci de corriger les champs du calendrier.');
             $this->redirect('/admin/availabilities');
         }
 
         try {
             (new AvailabilityService())->createDayAvailability($input, (int) Session::get('admin.id'));
 
-            Session::flash('success', 'Disponibilité journée créée.');
+            Session::flash('success', 'Journée créée dans le calendrier.');
         } catch (BusinessRuleException $e) {
             Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -73,14 +73,14 @@ class AvailabilityController extends Controller
         ]);
 
         if (!$validation['valid']) {
-            Session::flash('error', 'Merci de corriger le statut de la disponibilité.');
+            Session::flash('error', 'Merci de corriger le statut de la journée.');
             $this->redirect('/admin/availabilities');
         }
 
         try {
             (new AvailabilityService())->updateManualAvailability((int) $id, $input);
 
-            Session::flash('success', 'Disponibilité mise à jour.');
+            Session::flash('success', 'Journée mise à jour.');
         } catch (BusinessRuleException $e) {
             Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -95,7 +95,7 @@ class AvailabilityController extends Controller
     {
         try {
             (new AvailabilityService())->deleteAvailability((int) $id);
-            Session::flash('success', 'Disponibilité supprimée.');
+            Session::flash('success', 'Journée supprimée du calendrier.');
         } catch (BusinessRuleException $e) {
             Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {

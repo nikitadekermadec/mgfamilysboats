@@ -2,8 +2,12 @@
   "name": "mgfamilyboats/web-app",
   "description": "MG FAMILY'S BOATS - Boat rental website with front-office and admin back-office",
   "type": "project",
+  "license": "proprietary",
   "require": {
     "php": ">=8.1",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
     "ext-pdo": "*",
     "phpmailer/phpmailer": "^7.0"
   },
@@ -12,9 +16,19 @@
       "App\\": "app/"
     }
   },
+  "config": {
+    "optimize-autoloader": true,
+    "sort-packages": true
+  },
   "scripts": {
+    "app:prepare": [
+      "@php -r \"foreach (['storage/logs','storage/cache','storage/sessions','public/uploads/boats','public/uploads/tmp'] as \\$dir) { if (!is_dir(\\$dir)) mkdir(\\$dir, 0775, true); }\""
+    ],
     "post-install-cmd": [
-      "@php -r \"if (!is_dir('storage/logs')) mkdir('storage/logs', 0775, true);\""
+      "@app:prepare"
+    ],
+    "post-update-cmd": [
+      "@app:prepare"
     ]
   }
 }

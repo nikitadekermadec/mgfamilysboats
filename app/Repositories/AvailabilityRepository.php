@@ -28,6 +28,106 @@ SQL;
         return $stmt->fetchAll();
     }
 
+    public function findGlobalDateAvailability(string $dateFrom, string $dateTo): array
+    {
+        $sql = <<<SQL
+SELECT
+    a.date,
+    COUNT(*) AS total_slots,
+    SUM(CASE WHEN a.status = 'available' AND b.status = 'active' AND ar.id IS NULL THEN 1 ELSE 0 END) AS available_count,
+    SUM(CASE WHEN a.status = 'reserved' THEN 1 ELSE 0 END) AS reserved_count,
+    SUM(CASE WHEN a.status IN ('blocked', 'unavailable') THEN 1 ELSE 0 END) AS blocked_count
+FROM availabilities a
+INNER JOIN boats b ON b.id = a.boat_id
+LEFT JOIN reservations ar ON ar.availability_id = a.id AND ar.status IN ('pending', 'confirmed', 'completed')
+WHERE a.date BETWEEN :date_from AND :date_to
+GROUP BY a.date
+ORDER BY a.date ASC
+SQL;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function findAvailableBoatsByDate(string $date): array
+    {
+        $sql = <<<SQL
+SELECT
+    a.id AS availability_id,
+    a.date,
+    a.start_time,
+    a.end_time,
+    b.id AS boat_id,
+    b.name,
+    b.slug,
+    b.capacity,
+    b.short_description,
+    b.engine_power,
+    b.price_full_day,
+    bi.file_path AS cover_image,
+    bi.alt_text AS cover_alt
+FROM availabilities a
+INNER JOIN boats b ON b.id = a.boat_id
+LEFT JOIN boat_images bi ON bi.id = (
+    SELECT bi2.id
+    FROM boat_images bi2
+    WHERE bi2.boat_id = b.id
+    ORDER BY bi2.is_cover DESC, bi2.sort_order ASC, bi2.id ASC
+    LIMIT 1
+)
+WHERE a.date = :date
+  AND a.status = 'available'
+  AND b.status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM reservations r
+      WHERE r.availability_id = a.id
+        AND r.status IN ('pending', 'confirmed', 'completed')
+  )
+ORDER BY b.is_featured DESC, b.sort_order ASC, b.id DESC
+SQL;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['date' => $date]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function findAvailableByBoatAndDateWithBoat(int $boatId, string $date): ?array
+    {
+        $sql = <<<SQL
+SELECT a.*, b.name AS boat_name, b.capacity AS boat_capacity, b.status AS boat_status
+FROM availabilities a
+INNER JOIN boats b ON b.id = a.boat_id
+WHERE a.boat_id = :boat_id
+  AND a.date = :date
+  AND a.status = 'available'
+  AND b.status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM reservations r
+      WHERE r.availability_id = a.id
+        AND r.status IN ('pending', 'confirmed', 'completed')
+  )
+ORDER BY a.start_time ASC, a.id ASC
+LIMIT 1
+SQL;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'boat_id' => $boatId,
+            'date' => $date,
+        ]);
+        $row = $stmt->fetch();
+
+        return $row ?: null;
+    }
+
     public function findAvailableByBoatAndDate(int $boatId, string $date): array
     {
         $sql = 'SELECT * FROM availabilities WHERE boat_id = :boat_id AND date = :date AND status = :status ORDER BY start_time ASC';

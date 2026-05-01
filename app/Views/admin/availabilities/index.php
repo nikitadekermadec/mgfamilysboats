@@ -7,13 +7,13 @@
 
 <section class="admin-page-header">
     <div>
-        <h1 class="admin-page-title">Disponibilités journée</h1>
-        <p class="admin-page-subtitle">Une ligne correspond à une journée complète pour un bateau donné. Les journées réservées sont gérées automatiquement par le système et restent en lecture seule côté admin.</p>
+        <h1 class="admin-page-title">Calendrier</h1>
+        <p class="admin-page-subtitle">Gérez les journées ouvertes, bloquées ou réservées pour chaque bateau. Les réservations restent gérées automatiquement par le système.</p>
     </div>
 </section>
 
 <section class="admin-card">
-    <h2 class="admin-card-title">Ajouter une disponibilité journée</h2>
+    <h2 class="admin-card-title">Ajouter une journée au calendrier</h2>
     <p class="admin-card-subtitle">Heures fixes appliquées automatiquement : 09:00 -> 16:00. Le statut manuel accepté est limité à Disponible ou Bloquée.</p>
     <form method="post" action="/admin/availabilities" class="admin-form-grid" style="margin-top: 1rem;">
         <?= csrf_field(); ?>
@@ -94,7 +94,7 @@
         </table>
     </section>
 <?php else: ?>
-    <?php $title = 'Aucune disponibilité'; $message = 'Ajoutez une première journée de disponibilité.'; require VIEW_PATH . '/components/empty_state.php'; ?>
+    <?php $title = 'Aucune journée au calendrier'; $message = 'Ajoutez une première journée disponible ou bloquée.'; require VIEW_PATH . '/components/empty_state.php'; ?>
 <?php endif; ?>
 
 <?php require VIEW_PATH . '/admin/partials/footer.php'; ?>

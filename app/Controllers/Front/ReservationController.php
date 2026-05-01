@@ -20,6 +20,7 @@ class ReservationController extends Controller
     {
         $boats = [];
         $selectedBoatId = (int) $this->request->query('boat_id', old('boat_id', 0));
+        $selectedDate = (string) old('slot_date', '');
 
         try {
             $boats = (new BoatService())->getActiveBoats();
@@ -47,8 +48,10 @@ class ReservationController extends Controller
             'reservationCalendarConfig' => [
                 'today' => date('Y-m-d'),
                 'locale' => 'fr-FR',
-                'monthStart' => date('Y-m-01'),
+                'monthStart' => $selectedDate !== '' ? substr($selectedDate, 0, 7) . '-01' : date('Y-m-01'),
                 'endpoint' => '/reservation/availabilities',
+                'datesEndpoint' => '/reservation/availability-dates',
+                'boatsEndpoint' => '/reservation/available-boats',
             ],
             'pageTitle' => 'Réserver un bateau',
         ]);
@@ -123,6 +126,117 @@ class ReservationController extends Controller
         }
     }
 
+    public function availabilityDates(): void
+    {
+        $input = [
+            'month' => $this->request->query('month'),
+        ];
+
+        $validation = Validator::validate($input, [
+            'month' => 'required',
+        ]);
+
+        if (!$validation['valid']) {
+            Response::json([
+                'message' => 'Paramètres invalides.',
+                'errors' => $validation['errors'],
+            ], 422);
+        }
+
+        $month = (string) $input['month'];
+        $monthDate = $this->parseMonth($month);
+
+        if (!$monthDate) {
+            Response::json([
+                'message' => 'Le paramètre month doit être au format YYYY-MM.',
+                'errors' => [
+                    'month' => ['Format de mois invalide.'],
+                ],
+            ], 422);
+        }
+
+        try {
+            $dateFrom = $monthDate->format('Y-m-01');
+            $dateTo = $monthDate->modify('last day of this month')->format('Y-m-d');
+            $payload = (new AvailabilityService())->buildGlobalCalendarPayload($dateFrom, $dateTo);
+
+            Response::json([
+                'today' => $payload['today'],
+                'month' => $month,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+                'days' => $payload['days'],
+            ]);
+        } catch (\Throwable $e) {
+            logger('error', 'Reservation global availability dates load failed', [
+                'error' => $e->getMessage(),
+                'month' => $month,
+            ]);
+
+            Response::json([
+                'message' => 'Impossible de charger les journées disponibles.',
+            ], 500);
+        }
+    }
+
+    public function availableBoats(): void
+    {
+        $input = [
+            'date' => $this->request->query('date'),
+        ];
+
+        $validation = Validator::validate($input, [
+            'date' => 'required|date',
+        ]);
+
+        if (!$validation['valid']) {
+            Response::json([
+                'message' => 'Paramètres invalides.',
+                'errors' => $validation['errors'],
+            ], 422);
+        }
+
+        $date = (string) $input['date'];
+
+        try {
+            $boats = (new AvailabilityService())->getAvailableBoatsForDate($date);
+
+            Response::json([
+                'date' => $date,
+                'boats' => array_map(static function (array $boat): array {
+                    $media = boat_media([
+                        'name' => $boat['name'] ?? '',
+                        'cover_image' => $boat['cover_image'] ?? null,
+                        'cover_alt' => $boat['cover_alt'] ?? null,
+                    ]);
+
+                    return [
+                        'id' => (int) $boat['boat_id'],
+                        'availability_id' => (int) $boat['availability_id'],
+                        'name' => (string) $boat['name'],
+                        'slug' => (string) $boat['slug'],
+                        'capacity' => (int) $boat['capacity'],
+                        'short_description' => (string) ($boat['short_description'] ?? ''),
+                        'engine_power' => (string) ($boat['engine_power'] ?? ''),
+                        'price_full_day' => $boat['price_full_day'] !== null ? (string) $boat['price_full_day'] : '',
+                        'start_time' => substr((string) $boat['start_time'], 0, 5),
+                        'end_time' => substr((string) $boat['end_time'], 0, 5),
+                        'image' => $media,
+                    ];
+                }, $boats),
+            ]);
+        } catch (\Throwable $e) {
+            logger('error', 'Reservation available boats load failed', [
+                'error' => $e->getMessage(),
+                'date' => $date,
+            ]);
+
+            Response::json([
+                'message' => 'Impossible de charger les bateaux disponibles.',
+            ], 500);
+        }
+    }
+
     public function store(): void
     {
         $input = $this->request->only([
@@ -138,15 +252,18 @@ class ReservationController extends Controller
             'phone',
             'country',
             'special_requests',
+            'privacy_consent',
         ]);
 
         $validation = Validator::validate($input, [
-            'availability_id' => 'required|integer',
+            'boat_id' => 'required|integer',
+            'slot_date' => 'required|date',
             'participants_count' => 'required|integer',
             'first_name' => 'required|max:100',
             'last_name' => 'required|max:100',
             'email' => 'required|email|max:190',
             'phone' => 'required|max:30',
+            'privacy_consent' => 'required|in:1',
         ]);
 
         if (!$validation['valid']) {
@@ -157,9 +274,18 @@ class ReservationController extends Controller
         }
 
         try {
+            $availability = (new AvailabilityService())->findAvailableSelection(
+                (int) $input['boat_id'],
+                (string) $input['slot_date']
+            );
+
+            if (!$availability) {
+                throw new BusinessRuleException("Cette journée n'est plus disponible.");
+            }
+
             $reservationService = new ReservationService();
             $reservationService->createReservationRequest([
-                'availability_id' => (int) $input['availability_id'],
+                'availability_id' => (int) $availability['id'],
                 'participants_count' => (int) $input['participants_count'],
                 'special_requests' => $input['special_requests'],
                 'client' => [
@@ -201,5 +327,24 @@ class ReservationController extends Controller
         $this->view('front/reservations/success', [
             'pageTitle' => 'Demande envoyée',
         ]);
+    }
+
+    private function parseMonth(string $month): ?DateTimeImmutable
+    {
+        $monthDate = DateTimeImmutable::createFromFormat('!Y-m', $month);
+        $monthErrors = DateTimeImmutable::getLastErrors();
+        $warningCount = is_array($monthErrors) ? (int) ($monthErrors['warning_count'] ?? 0) : 0;
+        $errorCount = is_array($monthErrors) ? (int) ($monthErrors['error_count'] ?? 0) : 0;
+
+        if (
+            !$monthDate instanceof DateTimeImmutable
+            || $monthDate->format('Y-m') !== $month
+            || $warningCount > 0
+            || $errorCount > 0
+        ) {
+            return null;
+        }
+
+        return $monthDate;
     }
 }
