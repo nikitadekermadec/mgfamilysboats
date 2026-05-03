@@ -10,7 +10,7 @@ $reservationNotes = array_merge(
     (array) config('front.reservation_notes', [])
 );
 $currentBoatId = (string) old('boat_id', $selectedBoatId ? (string) $selectedBoatId : '');
-$currentSlotDate = (string) old('slot_date', '');
+$currentSlotDate = (string) old('slot_date', (string) ($selectedDate ?? ''));
 $currentAvailabilityId = (string) old('availability_id', '');
 $currentStartTime = (string) old('start_time', '09:00');
 $currentEndTime = (string) old('end_time', '16:00');
@@ -90,6 +90,8 @@ require VIEW_PATH . '/front/partials/header.php';
                                 data-selected-date="<?= e($currentSlotDate); ?>"
                                 data-selected-slot-id="<?= e($currentAvailabilityId); ?>"
                                 data-selected-boat-id="<?= e($currentBoatId); ?>"
+                                data-initial-date="<?= e($currentSlotDate); ?>"
+                                data-initial-boat-id="<?= e($currentBoatId); ?>"
                             >
                                 <div class="reservation-picker__header">
                                     <div>

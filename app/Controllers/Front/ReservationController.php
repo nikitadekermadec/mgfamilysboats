@@ -49,6 +49,7 @@ class ReservationController extends Controller
         $this->view('front/reservations/create', [
             'boats' => $boats,
             'selectedBoatId' => $selectedBoatId,
+            'selectedDate' => $selectedDate,
             'selectedBoat' => $selectedBoat,
             'reservationCalendarConfig' => [
                 'today' => date('Y-m-d'),
