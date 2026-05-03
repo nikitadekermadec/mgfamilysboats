@@ -54,6 +54,44 @@ SQL;
         return $stmt->fetchAll();
     }
 
+    public function findAdminCalendarRows(string $dateFrom, string $dateTo, ?int $boatId = null): array
+    {
+        $sql = <<<SQL
+SELECT
+    a.*,
+    b.name AS boat_name,
+    b.status AS boat_status,
+    r.id AS reservation_id,
+    r.reference AS reservation_reference,
+    r.status AS reservation_status,
+    c.first_name AS client_first_name,
+    c.last_name AS client_last_name
+FROM availabilities a
+INNER JOIN boats b ON b.id = a.boat_id
+LEFT JOIN reservations r ON r.availability_id = a.id
+    AND r.status IN ('pending', 'confirmed', 'completed')
+LEFT JOIN clients c ON c.id = r.client_id
+WHERE a.date BETWEEN :date_from AND :date_to
+SQL;
+
+        $params = [
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ];
+
+        if ($boatId !== null && $boatId > 0) {
+            $sql .= ' AND a.boat_id = :boat_id';
+            $params['boat_id'] = $boatId;
+        }
+
+        $sql .= ' ORDER BY a.date ASC, b.sort_order ASC, b.name ASC, a.id ASC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
     public function findAvailableBoatsByDate(string $date): array
     {
         $sql = <<<SQL

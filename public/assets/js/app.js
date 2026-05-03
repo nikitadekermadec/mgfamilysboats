@@ -609,6 +609,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 runWhenReady(initBoatAvailabilityCalendars);
+runWhenReady(initAdminAvailabilityCalendars);
 
 function runWhenReady(callback) {
     if (document.readyState === "loading") {
@@ -842,4 +843,206 @@ function initBoatAvailabilityCalendars() {
         render();
         loadMonth();
     });
+}
+
+function initAdminAvailabilityCalendars() {
+    const createCalendar = document.querySelector("[data-admin-create-calendar]");
+    const selectedDatesNode = document.querySelector("[data-admin-selected-dates]");
+    const selectedCountNode = document.querySelector("[data-admin-selected-count]");
+    const selectMonthButton = document.querySelector("[data-admin-select-month]");
+    const clearDatesButton = document.querySelector("[data-admin-clear-dates]");
+    const readCalendar = document.querySelector("[data-admin-read-calendar]");
+    const detailsTitleNode = document.querySelector("[data-admin-day-details-title]");
+    const detailsBodyNode = document.querySelector("[data-admin-day-details-body]");
+    const detailsDataNode = document.getElementById("admin-availability-details-data");
+    const statusSelect = document.querySelector("[data-admin-status-select]");
+    const blockReasonField = document.querySelector("[data-admin-block-reason-field]");
+    const selectedDates = new Set();
+    let dayDetails = {};
+    const csrfName = detailsDataNode ? detailsDataNode.dataset.csrfName || "_csrf_token" : "_csrf_token";
+    const csrfToken = detailsDataNode ? detailsDataNode.dataset.csrfToken || "" : "";
+    const returnMonth = detailsDataNode ? detailsDataNode.dataset.returnMonth || "" : "";
+    const returnBoatId = detailsDataNode ? detailsDataNode.dataset.returnBoatId || "" : "";
+
+    if (detailsDataNode) {
+        try {
+            dayDetails = JSON.parse(detailsDataNode.textContent || "{}");
+        } catch (error) {
+            dayDetails = {};
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function formatDate(date) {
+        const parts = String(date || "").split("-");
+        if (parts.length !== 3) {
+            return String(date || "");
+        }
+
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
+    }
+
+    function syncBlockReasonVisibility() {
+        if (!statusSelect || !blockReasonField) {
+            return;
+        }
+
+        blockReasonField.style.display = statusSelect.value === "blocked" ? "" : "none";
+    }
+
+    function syncSelectedDates() {
+        if (selectedDatesNode) {
+            selectedDatesNode.innerHTML = "";
+            Array.from(selectedDates).sort().forEach(function (date) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "selected_dates[]";
+                input.value = date;
+                selectedDatesNode.appendChild(input);
+            });
+        }
+
+        if (selectedCountNode) {
+            const count = selectedDates.size;
+            selectedCountNode.textContent = count + " jour" + (count > 1 ? "s" : "") + " sélectionné" + (count > 1 ? "s" : "");
+        }
+
+        document.querySelectorAll("[data-admin-create-date]").forEach(function (button) {
+            button.classList.toggle("is-selected", selectedDates.has(button.dataset.adminCreateDate || ""));
+        });
+    }
+
+    if (createCalendar) {
+        createCalendar.addEventListener("click", function (event) {
+            const button = event.target.closest("[data-admin-create-date]");
+
+            if (!button || button.disabled) {
+                return;
+            }
+
+            const date = button.dataset.adminCreateDate || "";
+            if (!date) {
+                return;
+            }
+
+            if (selectedDates.has(date)) {
+                selectedDates.delete(date);
+            } else {
+                selectedDates.add(date);
+            }
+
+            syncSelectedDates();
+        });
+    }
+
+    if (selectMonthButton) {
+        selectMonthButton.addEventListener("click", function () {
+            document.querySelectorAll("[data-admin-create-date]").forEach(function (button) {
+                if (!button.disabled && button.dataset.adminCreateDate) {
+                    selectedDates.add(button.dataset.adminCreateDate);
+                }
+            });
+
+            syncSelectedDates();
+        });
+    }
+
+    if (clearDatesButton) {
+        clearDatesButton.addEventListener("click", function () {
+            selectedDates.clear();
+            syncSelectedDates();
+        });
+    }
+
+    function renderDayDetails(date) {
+        if (!detailsTitleNode || !detailsBodyNode) {
+            return;
+        }
+
+        const details = Array.isArray(dayDetails[date]) ? dayDetails[date] : [];
+        detailsTitleNode.textContent = "Détails du " + formatDate(date);
+
+        if (details.length === 0) {
+            detailsBodyNode.innerHTML = "Aucune journée publiée pour cette date.";
+            return;
+        }
+
+        detailsBodyNode.innerHTML = details.map(function (detail) {
+            const reservation = detail.reservation_reference
+                ? '<span class="admin-cell-meta">Réservation : ' + escapeHtml(detail.reservation_reference) + (detail.client_name ? " · " + escapeHtml(detail.client_name) : "") + "</span>"
+                : "";
+            const blockReason = detail.block_reason
+                ? '<span class="admin-cell-meta">Raison : ' + escapeHtml(detail.block_reason) + "</span>"
+                : "";
+            const boatStatus = detail.boat_status && detail.boat_status !== "active"
+                ? '<span class="admin-cell-meta">Bateau : ' + escapeHtml(detail.boat_status) + "</span>"
+                : "";
+            const updateAction = detail.availability_id && detail.status !== "reserved"
+                ? '<form method="post" action="/admin/availabilities/' + encodeURIComponent(detail.availability_id) + '/update" class="admin-day-detail-actions">' +
+                    '<input type="hidden" name="' + escapeHtml(csrfName) + '" value="' + escapeHtml(csrfToken) + '">' +
+                    '<input type="hidden" name="return_month" value="' + escapeHtml(returnMonth) + '">' +
+                    '<input type="hidden" name="return_boat_id" value="' + escapeHtml(returnBoatId) + '">' +
+                    '<select name="status">' +
+                        '<option value="available"' + (detail.status === "available" ? " selected" : "") + ">Disponible</option>" +
+                        '<option value="blocked"' + (detail.status === "blocked" ? " selected" : "") + ">Bloqué</option>" +
+                    "</select>" +
+                    '<input type="text" name="block_reason" value="' + escapeHtml(detail.block_reason || "") + '" placeholder="Raison du blocage">' +
+                    '<button type="submit" class="admin-btn-secondary">Modifier</button>' +
+                "</form>"
+                : "";
+            const deleteAction = detail.availability_id && detail.status !== "reserved"
+                ? '<form method="post" action="/admin/availabilities/' + encodeURIComponent(detail.availability_id) + '/delete" onsubmit="return confirm(\'Retirer cette journée du calendrier ?\');">' +
+                    '<input type="hidden" name="' + escapeHtml(csrfName) + '" value="' + escapeHtml(csrfToken) + '">' +
+                    '<input type="hidden" name="return_month" value="' + escapeHtml(returnMonth) + '">' +
+                    '<input type="hidden" name="return_boat_id" value="' + escapeHtml(returnBoatId) + '">' +
+                    '<button type="submit" class="admin-btn-danger">Retirer la journée</button>' +
+                "</form>"
+                : "";
+            const reservationAction = detail.reservation_id
+                ? '<a class="admin-btn-secondary" href="/admin/reservations/' + encodeURIComponent(detail.reservation_id) + '">Voir la réservation</a>'
+                : "";
+            const actions = updateAction || deleteAction || reservationAction
+                ? '<div class="admin-day-detail-actions">' + updateAction + deleteAction + reservationAction + "</div>"
+                : "";
+
+            return '<div class="admin-day-detail-row">' +
+                '<strong>' + escapeHtml(detail.boat_name) + " · " + escapeHtml(detail.status_label) + "</strong>" +
+                reservation +
+                blockReason +
+                boatStatus +
+                actions +
+            "</div>";
+        }).join("");
+    }
+
+    if (readCalendar) {
+        readCalendar.addEventListener("click", function (event) {
+            const button = event.target.closest("[data-admin-read-date]");
+
+            if (!button || button.disabled) {
+                return;
+            }
+
+            document.querySelectorAll("[data-admin-read-date]").forEach(function (candidate) {
+                candidate.classList.toggle("is-selected", candidate === button);
+            });
+
+            renderDayDetails(button.dataset.adminReadDate || "");
+        });
+    }
+
+    syncSelectedDates();
+    syncBlockReasonVisibility();
+
+    if (statusSelect) {
+        statusSelect.addEventListener("change", syncBlockReasonVisibility);
+    }
 }

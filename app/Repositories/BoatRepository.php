@@ -48,6 +48,21 @@ SQL;
         return $stmt->fetchAll();
     }
 
+    public function findByIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare("SELECT * FROM boats WHERE id IN ({$placeholders}) ORDER BY name ASC");
+        $stmt->execute($ids);
+
+        return $stmt->fetchAll();
+    }
+
     public function findBySlug(string $slug): ?array
     {
         $stmt = $this->db->prepare('SELECT * FROM boats WHERE slug = :slug LIMIT 1');
