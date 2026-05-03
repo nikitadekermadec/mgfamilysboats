@@ -5,18 +5,28 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Core\Controller;
+use App\Core\Database;
 use App\Core\Session;
 use App\Core\Validator;
+use App\Repositories\BoatImageRepository;
 use App\Repositories\BoatRepository;
 
 class BoatController extends Controller
 {
+    private const MAX_IMAGE_SIZE = 2097152;
+    private const IMAGE_UPLOAD_DIR = 'uploads/boats';
+    private const IMAGE_MIME_EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
     public function index(): void
     {
         $boats = [];
 
         try {
-            $boats = (new BoatRepository())->findAll('sort_order ASC, id DESC');
+            $boats = (new BoatRepository())->findAllForAdmin();
         } catch (\Throwable $e) {
             logger('error', 'Admin boats load failed', ['error' => $e->getMessage()]);
         }
@@ -48,17 +58,30 @@ class BoatController extends Controller
             'sort_order',
         ]);
         $input['is_featured'] = isset($_POST['is_featured']) ? '1' : '0';
+        $image = $this->request->file('cover_image');
 
         $validation = $this->validateBoatInput($input);
 
         if (!$validation['valid']) {
             Session::putOldInput($input);
-            Session::flash('error', 'Merci de corriger les champs du bateau.');
+            Session::flash('error', $this->validationMessage($validation['errors']));
             $this->redirect('/admin/boats/create');
         }
 
+        $imageError = $this->validateBoatImage($image);
+        if ($imageError !== null) {
+            Session::putOldInput($input);
+            Session::flash('error', $imageError);
+            $this->redirect('/admin/boats/create');
+        }
+
+        $db = Database::connection();
+        $db->beginTransaction();
+
         try {
-            (new BoatRepository())->insert([
+            $boatRepository = new BoatRepository();
+            $boatImageRepository = new BoatImageRepository();
+            $boatId = $boatRepository->insert([
                 'name' => trim((string) $input['name']),
                 'slug' => trim((string) $input['slug']),
                 'capacity' => (int) $input['capacity'],
@@ -74,13 +97,23 @@ class BoatController extends Controller
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
 
+            if ($this->hasUploadedBoatImage($image)) {
+                $filePath = $this->storeBoatImageFile($image);
+                $boatImageRepository->setCoverImage($boatId, $filePath, trim((string) $input['name']));
+            }
+
+            $db->commit();
             Session::clearOldInput();
-            Session::flash('success', 'Bateau créé avec succès.');
+            Session::flash('success', 'Le bateau a été enregistré.');
             $this->redirect('/admin/boats');
         } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+
             logger('error', 'Admin boat create failed', ['error' => $e->getMessage()]);
             Session::putOldInput($input);
-            Session::flash('error', 'Impossible de créer le bateau.');
+            Session::flash('error', str_contains($e->getMessage(), 'image') ? 'Impossible d’enregistrer l’image du bateau.' : 'Impossible d’enregistrer le bateau.');
             $this->redirect('/admin/boats/create');
         }
     }
@@ -91,6 +124,9 @@ class BoatController extends Controller
 
         try {
             $boat = (new BoatRepository())->findById((int) $id);
+            if ($boat) {
+                $boat['cover_image'] = (new BoatImageRepository())->findCoverByBoatId((int) $id);
+            }
         } catch (\Throwable $e) {
             logger('error', 'Admin boat edit load failed', ['error' => $e->getMessage(), 'id' => $id]);
         }
@@ -123,17 +159,30 @@ class BoatController extends Controller
             'sort_order',
         ]);
         $input['is_featured'] = isset($_POST['is_featured']) ? '1' : '0';
+        $image = $this->request->file('cover_image');
 
-        $validation = $this->validateBoatInput($input);
+        $validation = $this->validateBoatInput($input, (int) $id);
 
         if (!$validation['valid']) {
             Session::putOldInput($input);
-            Session::flash('error', 'Merci de corriger les champs du bateau.');
+            Session::flash('error', $this->validationMessage($validation['errors']));
             $this->redirect('/admin/boats/' . (int) $id . '/edit');
         }
 
+        $imageError = $this->validateBoatImage($image);
+        if ($imageError !== null) {
+            Session::putOldInput($input);
+            Session::flash('error', $imageError);
+            $this->redirect('/admin/boats/' . (int) $id . '/edit');
+        }
+
+        $db = Database::connection();
+        $db->beginTransaction();
+
         try {
-            (new BoatRepository())->updateById((int) $id, [
+            $boatRepository = new BoatRepository();
+            $boatImageRepository = new BoatImageRepository();
+            $boatRepository->updateById((int) $id, [
                 'name' => trim((string) $input['name']),
                 'slug' => trim((string) $input['slug']),
                 'capacity' => (int) $input['capacity'],
@@ -148,17 +197,31 @@ class BoatController extends Controller
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
 
+            $imageUpdated = false;
+            if ($this->hasUploadedBoatImage($image)) {
+                $filePath = $this->storeBoatImageFile($image);
+                $boatImageRepository->setCoverImage((int) $id, $filePath, trim((string) $input['name']));
+                $imageUpdated = true;
+            }
+
+            $db->commit();
             Session::clearOldInput();
-            Session::flash('success', 'Bateau mis à jour.');
+            Session::flash('success', $imageUpdated ? 'L’image du bateau a été mise à jour.' : 'Le bateau a été enregistré.');
         } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+
             logger('error', 'Admin boat update failed', ['error' => $e->getMessage(), 'id' => $id]);
-            Session::flash('error', 'Mise à jour impossible.');
+            Session::putOldInput($input);
+            Session::flash('error', str_contains($e->getMessage(), 'image') ? 'Impossible d’enregistrer l’image du bateau.' : 'Impossible d’enregistrer le bateau.');
+            $this->redirect('/admin/boats/' . (int) $id . '/edit');
         }
 
         $this->redirect('/admin/boats');
     }
 
-    public function delete(string $id): void
+    public function toggleStatus(string $id): void
     {
         try {
             $boatRepository = new BoatRepository();
@@ -178,7 +241,7 @@ class BoatController extends Controller
             if ($nextStatus === 'inactive') {
                 Session::flash('success', 'Le bateau a été désactivé. Il n’est plus proposé à la réservation.');
             } else {
-                Session::flash('success', 'Le bateau a été réactivé. Il peut à nouveau être proposé à la réservation.');
+                Session::flash('success', 'Le bateau a été réactivé.');
             }
         } catch (\Throwable $e) {
             logger('error', 'Admin boat status toggle failed', ['error' => $e->getMessage(), 'id' => $id]);
@@ -188,7 +251,12 @@ class BoatController extends Controller
         $this->redirect('/admin/boats');
     }
 
-    private function validateBoatInput(array $input): array
+    public function delete(string $id): void
+    {
+        $this->toggleStatus($id);
+    }
+
+    private function validateBoatInput(array $input, ?int $excludeBoatId = null): array
     {
         $validation = Validator::validate($input, [
             'name' => 'required|max:120',
@@ -204,6 +272,10 @@ class BoatController extends Controller
 
         if ($slug !== '' && !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
             $errors['slug'][] = 'Utilisez un slug en minuscules, sans accents, avec des tirets.';
+        }
+
+        if ($slug !== '' && empty($errors['slug']) && (new BoatRepository())->slugExists($slug, $excludeBoatId)) {
+            $errors['slug'][] = 'Ce slug est déjà utilisé par un autre bateau.';
         }
 
         if (isset($input['capacity']) && filter_var($input['capacity'], FILTER_VALIDATE_INT) !== false && (int) $input['capacity'] < 1) {
@@ -245,5 +317,76 @@ class BoatController extends Controller
         }
 
         return number_format((float) $value, 2, '.', '');
+    }
+
+    private function validationMessage(array $errors): string
+    {
+        foreach ($errors as $fieldErrors) {
+            if (!empty($fieldErrors[0])) {
+                return (string) $fieldErrors[0];
+            }
+        }
+
+        return 'Merci de corriger les champs du bateau.';
+    }
+
+    private function validateBoatImage(?array $image): ?string
+    {
+        if (!$this->hasUploadedBoatImage($image)) {
+            return null;
+        }
+
+        if (in_array(($image['error'] ?? UPLOAD_ERR_OK), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || (int) ($image['size'] ?? 0) > self::MAX_IMAGE_SIZE) {
+            return 'L’image ne doit pas dépasser 2 Mo.';
+        }
+
+        if (($image['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || empty($image['tmp_name']) || !is_uploaded_file((string) $image['tmp_name'])) {
+            return 'Impossible d’enregistrer l’image du bateau.';
+        }
+
+        $extension = strtolower((string) pathinfo((string) ($image['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return 'L’image doit être au format JPG, PNG ou WEBP.';
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file((string) $image['tmp_name']);
+        if (!is_string($mimeType) || !array_key_exists($mimeType, self::IMAGE_MIME_EXTENSIONS)) {
+            return 'L’image doit être au format JPG, PNG ou WEBP.';
+        }
+
+        return null;
+    }
+
+    private function hasUploadedBoatImage(?array $image): bool
+    {
+        return is_array($image) && ($image['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    }
+
+    private function storeBoatImageFile(array $image): string
+    {
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file((string) $image['tmp_name']);
+        $extension = is_string($mimeType) ? (self::IMAGE_MIME_EXTENSIONS[$mimeType] ?? null) : null;
+
+        if ($extension === null) {
+            throw new \RuntimeException('Invalid boat image MIME type.');
+        }
+
+        $directory = public_path(self::IMAGE_UPLOAD_DIR);
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Unable to create boat image directory.');
+        }
+
+        $filename = 'boat-' . date('YmdHis') . '-' . bin2hex(random_bytes(8)) . '.' . $extension;
+        $targetPath = $directory . DIRECTORY_SEPARATOR . $filename;
+
+        if (!move_uploaded_file((string) $image['tmp_name'], $targetPath)) {
+            throw new \RuntimeException('Unable to move boat image upload.');
+        }
+
+        @chmod($targetPath, 0644);
+
+        return self::IMAGE_UPLOAD_DIR . '/' . $filename;
     }
 }

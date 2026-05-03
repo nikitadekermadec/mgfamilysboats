@@ -40,6 +40,8 @@ $router->get('/admin/boats/create', [BoatController::class, 'create'], $adminMid
 $router->post('/admin/boats', [BoatController::class, 'store'], $adminWriteMiddleware);
 $router->get('/admin/boats/{id}/edit', [BoatController::class, 'edit'], $adminMiddleware);
 $router->post('/admin/boats/{id}/update', [BoatController::class, 'update'], $adminWriteMiddleware);
+$router->post('/admin/boats/{id}/toggle-status', [BoatController::class, 'toggleStatus'], $adminWriteMiddleware);
+// Legacy compatibility: old admin forms used /delete, but the action now only toggles publication status.
 $router->post('/admin/boats/{id}/delete', [BoatController::class, 'delete'], $adminWriteMiddleware);
 
 $router->get('/admin/availabilities', [AvailabilityController::class, 'index'], $adminMiddleware);

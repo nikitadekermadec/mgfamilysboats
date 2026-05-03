@@ -1,7 +1,14 @@
 <?php require VIEW_PATH . '/admin/partials/header.php'; ?>
 
+<?php
+$coverImage = is_array($boat['cover_image'] ?? null) ? $boat['cover_image'] : null;
+$coverPath = (string) ($coverImage['file_path'] ?? '');
+$coverSrc = $coverPath !== '' ? (str_starts_with($coverPath, 'http') ? $coverPath : url(ltrim($coverPath, '/'))) : '';
+$coverAlt = (string) ($coverImage['alt_text'] ?? $boat['name'] ?? 'Image bateau');
+?>
+
 <h1>Modifier le bateau</h1>
-<form method="post" action="/admin/boats/<?= e((string) $boat['id']); ?>/update" style="display: grid; gap: 0.8rem; max-width: 760px;">
+<form method="post" action="/admin/boats/<?= e((string) $boat['id']); ?>/update" enctype="multipart/form-data" style="display: grid; gap: 0.8rem; max-width: 760px;">
     <?= csrf_field(); ?>
     <label>
         Nom du bateau
@@ -34,6 +41,19 @@
     <label>
         Tarif demi-journée
         <input type="number" name="price_half_day" min="0" step="0.01" value="<?= e((string) old('price_half_day', $boat['price_half_day'] ?? '')); ?>">
+    </label>
+    <div>
+        <div class="admin-cell-title">Image principale</div>
+        <?php if ($coverSrc !== ''): ?>
+            <img src="<?= e($coverSrc); ?>" alt="<?= e($coverAlt); ?>" style="width: 180px; height: 120px; object-fit: cover; border-radius: 0.75rem; border: 1px solid #e2e8f0; margin: 0.5rem 0;">
+        <?php else: ?>
+            <p class="admin-cell-meta">Aucune image principale enregistrée. Le site utilise une image par défaut.</p>
+        <?php endif; ?>
+    </div>
+    <label>
+        Remplacer l’image principale
+        <input type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <span class="admin-cell-meta">Format JPG, PNG ou WEBP. Taille maximale : 2 Mo.</span>
     </label>
     <select name="status" required>
         <?php $currentStatus = (string) old('status', $boat['status']); ?>

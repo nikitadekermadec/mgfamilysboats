@@ -1,7 +1,7 @@
 <?php require VIEW_PATH . '/admin/partials/header.php'; ?>
 
 <h1>Nouveau bateau</h1>
-<form method="post" action="/admin/boats" style="display: grid; gap: 0.8rem; max-width: 760px;">
+<form method="post" action="/admin/boats" enctype="multipart/form-data" style="display: grid; gap: 0.8rem; max-width: 760px;">
     <?= csrf_field(); ?>
     <label>
         Nom du bateau
@@ -34,6 +34,11 @@
     <label>
         Tarif demi-journée
         <input type="number" name="price_half_day" min="0" step="0.01" placeholder="Optionnel" value="<?= e((string) old('price_half_day', '')); ?>">
+    </label>
+    <label>
+        Image principale
+        <input type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <span class="admin-cell-meta">Format JPG, PNG ou WEBP. Taille maximale : 2 Mo.</span>
     </label>
     <select name="status" required>
         <?php $currentStatus = (string) old('status', 'active'); ?>
