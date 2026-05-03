@@ -573,7 +573,18 @@ document.addEventListener("DOMContentLoaded", function () {
     loadAvailabilityDates();
 });
 
-document.addEventListener("DOMContentLoaded", function () {
+runWhenReady(initBoatAvailabilityCalendars);
+
+function runWhenReady(callback) {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", callback);
+        return;
+    }
+
+    callback();
+}
+
+function initBoatAvailabilityCalendars() {
     const calendars = document.querySelectorAll("[data-boat-availability-calendar]");
 
     calendars.forEach(function (calendar) {
@@ -796,4 +807,4 @@ document.addEventListener("DOMContentLoaded", function () {
         render();
         loadMonth();
     });
-});
+}

@@ -8,6 +8,8 @@ $departurePort = (string) site_setting('departure_port', config('front.contact.a
 $businessHours = (string) site_setting('business_hours', config('front.contact.hours', 'Tous les jours, de 9h à 18h'));
 $phoneHref = preg_replace('/[^+\d]/', '', $companyPhone) ?: $companyPhone;
 $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
+$appJsPath = public_path('assets/js/app.js');
+$appJsVersion = is_file($appJsPath) ? (string) filemtime($appJsPath) : (string) time();
 ?>
 </main>
 
@@ -77,6 +79,6 @@ $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsap
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="<?= e(asset('js/app.js')); ?>"></script>
+<script src="<?= e(asset('js/app.js') . '?v=' . $appJsVersion); ?>"></script>
 </body>
 </html>
