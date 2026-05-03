@@ -21,6 +21,11 @@ class ReservationController extends Controller
         $boats = [];
         $selectedBoatId = (int) $this->request->query('boat_id', old('boat_id', 0));
         $selectedDate = (string) old('slot_date', '');
+        $queryDate = (string) $this->request->query('date', '');
+
+        if ($selectedDate === '' && $this->isIsoDate($queryDate)) {
+            $selectedDate = $queryDate;
+        }
 
         try {
             $boats = (new BoatService())->getActiveBoats();
@@ -346,5 +351,18 @@ class ReservationController extends Controller
         }
 
         return $monthDate;
+    }
+
+    private function isIsoDate(string $date): bool
+    {
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        $warningCount = is_array($dateErrors) ? (int) ($dateErrors['warning_count'] ?? 0) : 0;
+        $errorCount = is_array($dateErrors) ? (int) ($dateErrors['error_count'] ?? 0) : 0;
+
+        return $parsedDate instanceof DateTimeImmutable
+            && $parsedDate->format('Y-m-d') === $date
+            && $warningCount === 0
+            && $errorCount === 0;
     }
 }

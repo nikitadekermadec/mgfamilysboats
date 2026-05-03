@@ -39,6 +39,7 @@ $formatPrice = static function (mixed $value): string {
 
 $fullDayHours = (string) config('front.offer.full_day_hours', '09h00 - 16h00');
 $permitLabel = (string) config('front.offer.permit_label', 'Sans permis');
+$calendarMonthStart = date('Y-m-01');
 
 require VIEW_PATH . '/front/partials/header.php';
 ?>
@@ -82,6 +83,54 @@ require VIEW_PATH . '/front/partials/header.php';
                 <div class="hero-actions">
                     <a href="/reservation?boat_id=<?= e((string) $boat['id']); ?>" class="btn btn-dark btn-lg rounded-pill px-4">Réserver ce bateau</a>
                     <a href="/contact" class="btn btn-outline-dark btn-lg rounded-pill px-4">Poser une question</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-block">
+    <div class="container">
+        <div class="sea-card section-shell">
+            <div class="section-heading section-heading-inline">
+                <div>
+                    <span class="eyebrow">Disponibilités</span>
+                    <h2 class="section-title section-title-sm">Disponibilités de ce bateau</h2>
+                </div>
+                <p class="section-copy">Sélectionnez un jour disponible pour ce bateau, puis complétez votre demande de réservation.</p>
+            </div>
+
+            <div
+                class="reservation-calendar"
+                data-boat-availability-calendar
+                data-boat-id="<?= e((string) $boat['id']); ?>"
+                data-endpoint="/reservation/availabilities"
+                data-reservation-url="/reservation"
+                data-month-start="<?= e($calendarMonthStart); ?>"
+                data-locale="fr-FR"
+            >
+                <div class="reservation-calendar__shell section-shell">
+                    <div class="reservation-calendar__toolbar">
+                        <button type="button" class="reservation-calendar__nav" data-boat-calendar-prev aria-label="Mois précédent">‹</button>
+                        <div>
+                            <p class="reservation-calendar__label">Journée complète <?= e($fullDayHours); ?></p>
+                            <h3 class="reservation-calendar__month" data-boat-calendar-month></h3>
+                        </div>
+                        <button type="button" class="reservation-calendar__nav" data-boat-calendar-next aria-label="Mois suivant">›</button>
+                    </div>
+
+                    <div class="reservation-calendar__weekdays" aria-hidden="true">
+                        <span>Lun</span>
+                        <span>Mar</span>
+                        <span>Mer</span>
+                        <span>Jeu</span>
+                        <span>Ven</span>
+                        <span>Sam</span>
+                        <span>Dim</span>
+                    </div>
+
+                    <div class="reservation-calendar__grid" data-boat-calendar-grid></div>
+                    <p class="reservation-slot-empty" data-boat-calendar-message style="display: none;"></p>
                 </div>
             </div>
         </div>
