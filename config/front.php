@@ -16,6 +16,11 @@ return [
         'whatsapp' => '+590 690 00 00 00',
         'hours' => 'Tous les jours, de 9h à 18h',
     ],
+    'offer' => [
+        'full_day_hours' => '09h00 - 16h00',
+        'permit_label' => 'Sans permis',
+        'briefing_label' => 'Briefing inclus',
+    ],
     'images' => [
         'home_hero' => 'images/site/saint-louis-bay.webp',
         'home_feature' => 'images/site/vieux-fort-aerial.webp',

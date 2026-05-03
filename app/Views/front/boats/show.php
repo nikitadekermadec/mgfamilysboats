@@ -37,6 +37,9 @@ $formatPrice = static function (mixed $value): string {
     return $formatted . ' €';
 };
 
+$fullDayHours = (string) config('front.offer.full_day_hours', '09h00 - 16h00');
+$permitLabel = (string) config('front.offer.permit_label', 'Sans permis');
+
 require VIEW_PATH . '/front/partials/header.php';
 ?>
 
@@ -58,17 +61,17 @@ require VIEW_PATH . '/front/partials/header.php';
                 <div class="boat-meta boat-meta-large">
                     <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> personnes</span>
                     <span class="meta-pill"><i class="bi bi-lightning-charge"></i><?= e((string) ($boat['engine_power'] ?: 'Motorisation électrique')); ?></span>
-                    <span class="meta-pill"><i class="bi bi-shield-check"></i>Sans permis</span>
+                    <span class="meta-pill"><i class="bi bi-shield-check"></i><?= e($permitLabel); ?></span>
                 </div>
 
                 <div class="price-grid">
                     <div class="value-card">
-                        <small>Demi-journée</small>
-                        <strong><?= e($formatPrice($boat['price_half_day'] ?? null)); ?></strong>
+                        <small>Journée complète</small>
+                        <strong><?= e($formatPrice($boat['price_full_day'] ?? null)); ?></strong>
                     </div>
                     <div class="value-card">
-                        <small>Journée</small>
-                        <strong><?= e($formatPrice($boat['price_full_day'] ?? null)); ?></strong>
+                        <small>Horaires</small>
+                        <strong><?= e($fullDayHours); ?></strong>
                     </div>
                     <div class="value-card">
                         <small>Départ</small>

@@ -8,12 +8,19 @@ $formatPrice = static function (mixed $value): string {
 
     return rtrim(rtrim(number_format((float) $value, 2, ',', ' '), '0'), ',') . ' €';
 };
+
+$statusLabels = [
+    'active' => 'Disponible côté site',
+    'inactive' => 'Masqué du site',
+    'maintenance' => 'En maintenance',
+];
 ?>
 
 <section class="admin-page-header">
     <div>
         <h1 class="admin-page-title">Bateaux</h1>
         <p class="admin-page-subtitle">Référentiel des bateaux proposés à la réservation. Cette vue aide à relire rapidement la capacité, le statut de publication et le tarif journée associé.</p>
+        <p class="admin-page-subtitle">Un bateau désactivé n’apparaît plus dans les réservations, mais son historique est conservé.</p>
     </div>
     <div>
         <a href="/admin/boats/create" class="admin-btn-link">Ajouter un bateau</a>
@@ -34,25 +41,37 @@ $formatPrice = static function (mixed $value): string {
             </thead>
             <tbody>
                 <?php foreach ($boats as $boat): ?>
+                    <?php
+                    $boatStatus = (string) $boat['status'];
+                    $statusLabel = $statusLabels[$boatStatus] ?? $boatStatus;
+                    $isInactive = $boatStatus === 'inactive';
+                    $actionLabel = $isInactive ? 'Réactiver' : 'Désactiver';
+                    $confirmMessage = $isInactive
+                        ? 'Réactiver ce bateau côté site ?'
+                        : 'Désactiver ce bateau ? Il sera masqué des réservations, mais son historique sera conservé.';
+                    ?>
                     <tr>
                         <td>
                             <div class="admin-cell-title"><?= e((string) $boat['name']); ?></div>
                             <span class="admin-cell-meta"><?= e((string) ($boat['short_description'] ?? 'Bateau administrable depuis ce tableau.')); ?></span>
+                            <?php if (!empty($boat['is_featured'])): ?>
+                                <span class="admin-cell-meta">Mis en avant côté site</span>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e((string) $boat['capacity']); ?> places</div>
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e($formatPrice($boat['price_full_day'] ?? null)); ?></div>
-                            <span class="admin-cell-meta">Référence affichée côté réservation journée</span>
+                            <span class="admin-cell-meta">Journée complète 09:00 - 16:00</span>
                         </td>
-                        <td><?php $status = $boat['status']; $label = $boat['status']; require VIEW_PATH . '/components/status_badge.php'; ?></td>
+                        <td><?php $status = $boatStatus; $label = $statusLabel; require VIEW_PATH . '/components/status_badge.php'; ?></td>
                         <td>
                             <div class="admin-action-row">
                                 <a href="/admin/boats/<?= e((string) $boat['id']); ?>/edit" class="admin-btn-secondary">Modifier</a>
-                                <form method="post" action="/admin/boats/<?= e((string) $boat['id']); ?>/delete" onsubmit="return confirm('Supprimer ce bateau ?');">
+                                <form method="post" action="/admin/boats/<?= e((string) $boat['id']); ?>/delete" onsubmit="return confirm('<?= e($confirmMessage); ?>');">
                                     <?= csrf_field(); ?>
-                                    <button type="submit" class="admin-btn-danger">Supprimer</button>
+                                    <button type="submit" class="<?= $isInactive ? 'admin-btn-secondary' : 'admin-btn-danger'; ?>"><?= e($actionLabel); ?></button>
                                 </form>
                             </div>
                         </td>
