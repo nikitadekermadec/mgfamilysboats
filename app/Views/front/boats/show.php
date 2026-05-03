@@ -60,13 +60,13 @@ require VIEW_PATH . '/front/partials/header.php';
 
                 <div class="boat-meta boat-meta-large">
                     <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> personnes</span>
-                    <span class="meta-pill"><i class="bi bi-lightning-charge"></i><?= e((string) ($boat['engine_power'] ?: 'Motorisation électrique')); ?></span>
+                    <span class="meta-pill"><i class="bi bi-clock"></i>Journée complète</span>
                     <span class="meta-pill"><i class="bi bi-shield-check"></i><?= e($permitLabel); ?></span>
                 </div>
 
                 <div class="price-grid">
                     <div class="value-card">
-                        <small>Journée complète</small>
+                        <small>Prix journée</small>
                         <strong><?= e($formatPrice($boat['price_full_day'] ?? null)); ?></strong>
                     </div>
                     <div class="value-card">

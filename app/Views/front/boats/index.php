@@ -3,6 +3,17 @@ $pageDescription = 'Découvrez la flotte MG Family Boats et trouvez le bateau id
 $boatPerks = (array) config('front.boat_perks', []);
 $destinations = (array) config('front.destination_gallery', []);
 $showcaseBoats = (array) config('front.showcase_boats', []);
+$fullDayHours = (string) config('front.offer.full_day_hours', '09h00 - 16h00');
+$formatPrice = static function (mixed $value): string {
+    if (!is_numeric($value)) {
+        return 'Sur demande';
+    }
+
+    $formatted = number_format((float) $value, 2, ',', ' ');
+    $formatted = rtrim(rtrim($formatted, '0'), ',');
+
+    return $formatted . ' €';
+};
 require VIEW_PATH . '/front/partials/header.php';
 ?>
 
@@ -67,11 +78,12 @@ require VIEW_PATH . '/front/partials/header.php';
                             <div class="boat-body">
                                 <div class="boat-meta">
                                     <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> pers.</span>
-                                    <span class="meta-pill"><i class="bi bi-lightning-charge"></i>Électrique</span>
+                                    <span class="meta-pill"><i class="bi bi-clock"></i>Journée complète</span>
                                     <span class="meta-pill"><i class="bi bi-shield-check"></i>Sans permis</span>
                                 </div>
                                 <h2 class="boat-title"><?= e((string) $boat['name']); ?></h2>
                                 <p class="boat-copy"><?= e((string) ($boat['short_description'] ?: 'Description à venir, pensée pour une sortie simple et familiale.')); ?></p>
+                                <p class="boat-copy">Prix journée : <?= e($formatPrice($boat['price_full_day'] ?? null)); ?> · <?= e($fullDayHours); ?></p>
                                 <div class="boat-actions">
                                     <a href="/boats/<?= e((string) $boat['slug']); ?>" class="btn btn-dark rounded-pill">Voir la fiche</a>
                                     <a href="/reservation?boat_id=<?= e((string) $boat['id']); ?>" class="btn btn-outline-dark rounded-pill">Réserver</a>

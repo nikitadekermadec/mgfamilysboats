@@ -140,9 +140,9 @@ return [
         ],
     ],
     'reservation_steps' => [
-        'Choisissez votre bateau préféré.',
-        'Sélectionnez la date, le créneau et le nombre de participants.',
-        'Envoyez votre demande: nous revenons rapidement avec la confirmation.',
+        'Choisissez une date disponible.',
+        'Sélectionnez le bateau disponible qui vous convient.',
+        'Envoyez votre demande de réservation: nous revenons rapidement avec la confirmation.',
     ],
     'reservation_notes' => [
         'Validation manuelle pour garantir un accueil fluide et personnalisé.',

@@ -50,8 +50,6 @@ class BoatController extends Controller
             'capacity',
             'short_description',
             'description',
-            'engine_power',
-            'price_half_day',
             'price_full_day',
             'status',
             'is_featured',
@@ -87,8 +85,8 @@ class BoatController extends Controller
                 'capacity' => (int) $input['capacity'],
                 'short_description' => $this->nullableString($input['short_description'] ?? null),
                 'description' => $this->nullableString($input['description'] ?? null),
-                'engine_power' => $this->nullableString($input['engine_power'] ?? null),
-                'price_half_day' => $this->nullableDecimal($input['price_half_day'] ?? null),
+                'engine_power' => null,
+                'price_half_day' => null,
                 'price_full_day' => $this->nullableDecimal($input['price_full_day'] ?? null),
                 'status' => (string) $input['status'],
                 'sort_order' => (int) ($input['sort_order'] ?? 0),
@@ -151,8 +149,6 @@ class BoatController extends Controller
             'capacity',
             'short_description',
             'description',
-            'engine_power',
-            'price_half_day',
             'price_full_day',
             'status',
             'is_featured',
@@ -188,8 +184,6 @@ class BoatController extends Controller
                 'capacity' => (int) $input['capacity'],
                 'short_description' => $this->nullableString($input['short_description'] ?? null),
                 'description' => $this->nullableString($input['description'] ?? null),
-                'engine_power' => $this->nullableString($input['engine_power'] ?? null),
-                'price_half_day' => $this->nullableDecimal($input['price_half_day'] ?? null),
                 'price_full_day' => $this->nullableDecimal($input['price_full_day'] ?? null),
                 'status' => (string) $input['status'],
                 'sort_order' => (int) ($input['sort_order'] ?? 0),
@@ -262,7 +256,6 @@ class BoatController extends Controller
             'name' => 'required|max:120',
             'slug' => 'required|max:150',
             'capacity' => 'required|integer',
-            'engine_power' => 'max:50',
             'status' => 'required|in:active,inactive,maintenance',
             'sort_order' => 'integer',
         ]);
@@ -282,15 +275,9 @@ class BoatController extends Controller
             $errors['capacity'][] = 'La capacité doit être au moins de 1 personne.';
         }
 
-        foreach (['price_half_day', 'price_full_day'] as $field) {
-            $value = $input[$field] ?? null;
-            if ($value === null || $value === '') {
-                continue;
-            }
-
-            if (!is_numeric($value) || (float) $value < 0) {
-                $errors[$field][] = 'Le tarif doit être un nombre positif ou égal à 0.';
-            }
+        $fullDayPrice = $input['price_full_day'] ?? null;
+        if ($fullDayPrice !== null && $fullDayPrice !== '' && (!is_numeric($fullDayPrice) || (float) $fullDayPrice < 0)) {
+            $errors['price_full_day'][] = 'Le prix journée doit être un nombre positif ou égal à 0.';
         }
 
         if (isset($input['sort_order']) && $input['sort_order'] !== '' && filter_var($input['sort_order'], FILTER_VALIDATE_INT) !== false && (int) $input['sort_order'] < 0) {
