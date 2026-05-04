@@ -951,10 +951,9 @@ function initAdminAvailabilityCalendars() {
 
     function paymentMethodLabel(method) {
         const labels = {
-            transfer: "Virement",
+            bank_transfer: "Virement bancaire",
+            transfer: "Virement bancaire",
             sumup_link: "Lien SumUp",
-            cash: "Espèces",
-            other: "Autre",
         };
 
         return labels[String(method || "")] || "Non renseigné";

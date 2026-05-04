@@ -2,7 +2,19 @@
 
 <?php $reservationStatus = (string) $reservation['status']; ?>
 <?php $fullClientName = trim((string) $reservation['first_name'] . ' ' . $reservation['last_name']); ?>
-<?php $actionSummary = 'Client : ' . $fullClientName . ' · Bateau : ' . (string) $reservation['boat_name'] . ' · Date : ' . (string) $reservation['slot_date'] . ' · Participants : ' . (string) $reservation['participants_count'] . ' · Statut actuel : ' . $reservationStatus; ?>
+<?php $paymentMethodLabel = match ((string) ($reservation['requested_payment_method'] ?? '')) {
+    'bank_transfer', 'transfer' => 'Virement bancaire',
+    'sumup_link' => 'Lien SumUp',
+    default => 'Non renseigné',
+}; ?>
+<?php $paymentStatusLabel = match ((string) ($reservation['payment_status'] ?? 'pending')) {
+    'request_sent' => 'Demande envoyée',
+    'paid' => 'Payé',
+    'refunded' => 'Remboursé',
+    default => 'En attente',
+}; ?>
+<?php $paymentSummary = is_array($paymentSummary ?? null) ? $paymentSummary : []; ?>
+<?php $actionSummary = 'Client : ' . $fullClientName . ' · Bateau : ' . (string) $reservation['boat_name'] . ' · Date : ' . (string) $reservation['slot_date'] . ' · Participants : ' . (string) $reservation['participants_count'] . ' · Paiement demandé : ' . $paymentMethodLabel . ' · Statut actuel : ' . $reservationStatus; ?>
 
 <style>
     .admin-reservation-action-grid {
@@ -61,6 +73,40 @@
         <p class="admin-info-value"><?= e((string) $reservation['participants_count']); ?> personne<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?></p>
         <p class="admin-info-helper">Le nombre reste informatif mais doit respecter la capacité du bateau.</p>
     </article>
+    <article class="admin-info-card">
+        <span class="admin-info-label">Paiement demandé</span>
+        <p class="admin-info-value"><?= e($paymentMethodLabel); ?></p>
+        <p class="admin-info-helper">Statut paiement : <?= e($paymentStatusLabel); ?></p>
+    </article>
+    <article class="admin-info-card">
+        <span class="admin-info-label">Montant</span>
+        <p class="admin-info-value"><?= e((string) ($paymentSummary['amount_label'] ?? 'Montant à confirmer')); ?></p>
+        <p class="admin-info-helper">Demande envoyée : <?= e((string) ($reservation['payment_request_sent_at'] ?? 'Non')); ?> · Reçu : <?= e((string) ($reservation['payment_received_at'] ?? 'Non')); ?></p>
+    </article>
+</section>
+
+<section class="admin-card">
+    <h2 class="admin-card-title">Suivi paiement</h2>
+    <p class="admin-card-subtitle">Le paiement reste manuel. La réservation ne devient confirmée qu’après action admin.</p>
+
+    <?php if (($reservation['requested_payment_method'] ?? '') === 'sumup_link'): ?>
+        <p class="admin-cell-meta">Lien SumUp : <?php if (!empty($paymentSummary['sumup_url'])): ?><a href="<?= e((string) $paymentSummary['sumup_url']); ?>" target="_blank" rel="noopener"><?= e((string) ($paymentSummary['sumup_label'] ?: $paymentSummary['sumup_url'])); ?></a><?php else: ?>non configuré<?php endif; ?></p>
+    <?php else: ?>
+        <p class="admin-cell-meta">Titulaire : <?= e((string) ($paymentSummary['bank_account_holder'] ?? 'Non configuré')); ?></p>
+        <p class="admin-cell-meta">IBAN/RIB : <?= e((string) ($paymentSummary['bank_iban'] ?? 'Non configuré')); ?></p>
+        <p class="admin-cell-meta">BIC : <?= e((string) ($paymentSummary['bank_bic'] ?? 'Non configuré')); ?></p>
+    <?php endif; ?>
+
+    <div class="admin-action-row" style="margin-top: 1rem;">
+        <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/payment-request-sent">
+            <?= csrf_field(); ?>
+            <button class="admin-btn-secondary" type="submit">Marquer demande de paiement envoyée</button>
+        </form>
+        <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/payment-received">
+            <?= csrf_field(); ?>
+            <button class="admin-btn-primary" type="submit">Marquer paiement reçu</button>
+        </form>
+    </div>
 </section>
 
 <?php if (!empty($reservation['special_requests'])): ?>
@@ -81,9 +127,15 @@
                     <?= csrf_field(); ?>
                     <div>
                         <h3 class="admin-card-title">Confirmer la réservation</h3>
-                        <p class="admin-card-subtitle">Vous allez confirmer la réservation de <?= e($fullClientName); ?> pour <?= e((string) $reservation['participants_count']); ?> participant<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?>, le <?= e((string) $reservation['slot_date']); ?>, bateau <?= e((string) $reservation['boat_name']); ?>, journée <?= e((string) $reservation['start_time']); ?> -> <?= e((string) $reservation['end_time']); ?>.</p>
+                        <p class="admin-card-subtitle">Vous allez confirmer la réservation de <?= e($fullClientName); ?> pour <?= e((string) $reservation['participants_count']); ?> participant<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?>, le <?= e((string) $reservation['slot_date']); ?>, bateau <?= e((string) $reservation['boat_name']); ?>, journée <?= e((string) $reservation['start_time']); ?> -> <?= e((string) $reservation['end_time']); ?>. Paiement demandé : <?= e($paymentMethodLabel); ?>.</p>
                         <p class="admin-cell-meta">Avant validation, le système revérifie le bateau, la date, la disponibilité liée et les conflits actifs. Un email de confirmation sera envoyé au client.</p>
                     </div>
+                    <?php if ((string) ($reservation['payment_status'] ?? 'pending') !== 'paid'): ?>
+                        <label class="admin-cell-meta">
+                            <input type="checkbox" name="force_confirm_without_payment" value="1" required>
+                            Je confirme explicitement malgré un paiement non marqué comme reçu.
+                        </label>
+                    <?php endif; ?>
                     <button class="admin-btn-primary" type="submit">Confirmer et envoyer l’email client</button>
                 </form>
 

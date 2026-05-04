@@ -111,6 +111,10 @@ CREATE TABLE IF NOT EXISTS reservations (
     start_time TIME NOT NULL,
     end_time TIME NOT NULL,
     participants_count TINYINT UNSIGNED NOT NULL,
+    requested_payment_method VARCHAR(50) NULL,
+    payment_status VARCHAR(50) NOT NULL DEFAULT 'pending',
+    payment_request_sent_at DATETIME NULL,
+    payment_received_at DATETIME NULL,
     status ENUM('pending', 'confirmed', 'rejected', 'cancelled', 'completed') NOT NULL DEFAULT 'pending',
     active_availability_id BIGINT UNSIGNED
         GENERATED ALWAYS AS (
@@ -247,7 +251,19 @@ VALUES
 ('company_phone', '+590000000000', 'string', 'company', 1),
 ('company_whatsapp', '+590000000000', 'string', 'company', 1),
 ('business_hours', '8h00 - 18h00', 'string', 'operations', 1),
-('reservation_rules', 'Réservation soumise à validation manuelle.', 'text', 'operations', 0)
+('reservation_rules', 'Réservation soumise à validation manuelle.', 'text', 'operations', 0),
+('payment_bank_iban', '', 'string', 'payment', 0),
+('payment_bank_bic', '', 'string', 'payment', 0),
+('payment_bank_account_holder', '', 'string', 'payment', 0),
+('payment_bank_instructions', 'Merci d’indiquer votre référence de réservation dans le libellé du virement.', 'text', 'payment', 0),
+('payment_sumup_300_amount', '300', 'string', 'payment', 0),
+('payment_sumup_300_label', '300 € journée classique', 'string', 'payment', 0),
+('payment_sumup_300_url', '', 'string', 'payment', 0),
+('payment_sumup_300_active', '1', 'bool', 'payment', 0),
+('payment_sumup_420_amount', '420', 'string', 'payment', 0),
+('payment_sumup_420_label', '420 € autre tarif', 'string', 'payment', 0),
+('payment_sumup_420_url', '', 'string', 'payment', 0),
+('payment_sumup_420_active', '1', 'bool', 'payment', 0)
 ON DUPLICATE KEY UPDATE
 setting_value = VALUES(setting_value),
 updated_at = CURRENT_TIMESTAMP;

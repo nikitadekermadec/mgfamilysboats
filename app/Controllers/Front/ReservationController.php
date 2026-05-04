@@ -9,6 +9,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\Validator;
 use App\Exceptions\BusinessRuleException;
+use App\Repositories\ReservationRepository;
 use App\Services\AvailabilityService;
 use App\Services\BoatService;
 use App\Services\ReservationService;
@@ -252,6 +253,7 @@ class ReservationController extends Controller
             'start_time',
             'end_time',
             'participants_count',
+            'requested_payment_method',
             'first_name',
             'last_name',
             'email',
@@ -265,6 +267,7 @@ class ReservationController extends Controller
             'boat_id' => 'required|integer',
             'slot_date' => 'required|date',
             'participants_count' => 'required|integer',
+            'requested_payment_method' => 'required|in:bank_transfer,sumup_link',
             'first_name' => 'required|max:100',
             'last_name' => 'required|max:100',
             'email' => 'required|email|max:190',
@@ -290,9 +293,10 @@ class ReservationController extends Controller
             }
 
             $reservationService = new ReservationService();
-            $reservationService->createReservationRequest([
+            $reservationId = $reservationService->createReservationRequest([
                 'availability_id' => (int) $availability['id'],
                 'participants_count' => (int) $input['participants_count'],
+                'requested_payment_method' => (string) $input['requested_payment_method'],
                 'special_requests' => $input['special_requests'],
                 'client' => [
                     'first_name' => (string) $input['first_name'],
@@ -303,6 +307,11 @@ class ReservationController extends Controller
                     'language' => 'fr',
                 ],
             ]);
+
+            $reservation = (new ReservationRepository())->findByIdWithRelations($reservationId);
+            if ($reservation) {
+                Session::flash('reservation_success_payment', $reservationService->paymentSummaryForReservation($reservation));
+            }
 
             Session::clearOldInput();
             $this->redirect('/reservation/success');

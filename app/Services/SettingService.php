@@ -23,11 +23,12 @@ class SettingService
         $adminId = Session::get('admin.id');
 
         foreach ($settings as $key => $value) {
+            $key = (string) $key;
             $this->settingRepository->upsert(
-                (string) $key,
+                $key,
                 is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE),
-                'string',
-                'general',
+                str_contains($key, 'instructions') || str_contains($key, 'rules') ? 'text' : 'string',
+                str_starts_with($key, 'payment_') ? 'payment' : 'general',
                 is_numeric($adminId) ? (int) $adminId : null
             );
         }

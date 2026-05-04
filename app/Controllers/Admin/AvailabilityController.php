@@ -302,6 +302,7 @@ class AvailabilityController extends Controller
                 'reservation_status' => $row['reservation_status'] ?? null,
                 'reservation_participants_count' => $row['reservation_participants_count'] ?? null,
                 'reservation_requested_payment_method' => $row['reservation_requested_payment_method'] ?? null,
+                'reservation_payment_status' => $row['reservation_payment_status'] ?? null,
                 'client_email' => $row['client_email'] ?? null,
                 'client_phone' => $row['client_phone'] ?? null,
                 'client_name' => $clientName,

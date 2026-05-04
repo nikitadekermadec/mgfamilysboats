@@ -28,6 +28,8 @@ $router->post('/admin/reservations/{id}/confirm', [ReservationController::class,
 $router->post('/admin/reservations/{id}/reject', [ReservationController::class, 'reject'], $adminWriteMiddleware);
 $router->post('/admin/reservations/{id}/cancel', [ReservationController::class, 'cancel'], $adminWriteMiddleware);
 $router->post('/admin/reservations/{id}/complete', [ReservationController::class, 'complete'], $adminWriteMiddleware);
+$router->post('/admin/reservations/{id}/payment-request-sent', [ReservationController::class, 'markPaymentRequestSent'], $adminWriteMiddleware);
+$router->post('/admin/reservations/{id}/payment-received', [ReservationController::class, 'markPaymentReceived'], $adminWriteMiddleware);
 
 $router->get('/admin/clients', [ClientController::class, 'index'], $adminMiddleware);
 $router->get('/admin/clients/{id}', [ClientController::class, 'show'], $adminMiddleware);

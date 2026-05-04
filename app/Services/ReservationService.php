@@ -70,6 +70,9 @@ class ReservationService
             $timestamp = date('Y-m-d H:i:s');
 
             $requestedPaymentMethod = $this->normalizeRequestedPaymentMethod($payload['requested_payment_method'] ?? null);
+            $totalAmount = is_numeric($availability['boat_price_full_day'] ?? null)
+                ? number_format((float) $availability['boat_price_full_day'], 2, '.', '')
+                : null;
             $reservationData = [
                 'reference' => $reference,
                 'client_id' => $clientId,
@@ -81,6 +84,7 @@ class ReservationService
                 'participants_count' => $participantsCount,
                 'status' => 'pending',
                 'source' => 'web',
+                'total_amount' => $totalAmount,
                 'special_requests' => $payload['special_requests'] ?? null,
                 'requested_at' => $timestamp,
                 'created_at' => $timestamp,
@@ -89,6 +93,10 @@ class ReservationService
 
             if ($this->reservationRepository->hasColumn('requested_payment_method')) {
                 $reservationData['requested_payment_method'] = $requestedPaymentMethod;
+            }
+
+            if ($this->reservationRepository->hasColumn('payment_status')) {
+                $reservationData['payment_status'] = Reservation::PAYMENT_STATUS_PENDING;
             }
 
             $reservationId = $this->reservationRepository->insert($reservationData);
@@ -102,6 +110,16 @@ class ReservationService
                 'end_time' => (string) $availability['end_time'],
                 'participants_count' => $participantsCount,
                 'requested_payment_method' => $requestedPaymentMethod,
+                'payment_status' => Reservation::PAYMENT_STATUS_PENDING,
+                'total_amount' => $totalAmount,
+                'currency' => 'EUR',
+                'payment' => $this->paymentSummary([
+                    'reference' => $reference,
+                    'requested_payment_method' => $requestedPaymentMethod,
+                    'payment_status' => Reservation::PAYMENT_STATUS_PENDING,
+                    'total_amount' => $totalAmount,
+                    'currency' => 'EUR',
+                ]),
                 'status' => 'pending',
                 'special_requests' => (string) ($payload['special_requests'] ?? ''),
                 'requested_at' => $timestamp,
@@ -135,6 +153,25 @@ class ReservationService
         }
 
         return $reservationId;
+    }
+
+    public function markPaymentRequestSent(int $reservationId): void
+    {
+        $this->updatePaymentStatus($reservationId, Reservation::PAYMENT_STATUS_REQUEST_SENT, [
+            'payment_request_sent_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function markPaymentReceived(int $reservationId): void
+    {
+        $this->updatePaymentStatus($reservationId, Reservation::PAYMENT_STATUS_PAID, [
+            'payment_received_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function paymentSummaryForReservation(array $reservation): array
+    {
+        return $this->paymentSummary($reservation);
     }
 
     public function updateStatus(int $reservationId, string $newStatus, ?string $note = null): bool
@@ -243,8 +280,117 @@ class ReservationService
     private function normalizeRequestedPaymentMethod(mixed $method): ?string
     {
         $method = trim((string) $method);
+        if ($method === 'transfer') {
+            $method = Reservation::PAYMENT_METHOD_BANK_TRANSFER;
+        }
 
-        return in_array($method, ['transfer', 'sumup_link', 'cash', 'other'], true) ? $method : null;
+        return in_array($method, Reservation::PAYMENT_METHODS, true) ? $method : null;
+    }
+
+    private function updatePaymentStatus(int $reservationId, string $paymentStatus, array $extraData = []): void
+    {
+        if (!in_array($paymentStatus, Reservation::PAYMENT_STATUSES, true)) {
+            throw new BusinessRuleException('Statut de paiement invalide.');
+        }
+
+        if (!$this->reservationRepository->hasColumn('payment_status')) {
+            throw new BusinessRuleException('Le suivi de paiement n’est pas encore disponible en base. Appliquez la migration paiement V1.');
+        }
+
+        $reservation = $this->reservationRepository->findById($reservationId);
+        if (!$reservation) {
+            throw new BusinessRuleException('Réservation introuvable.');
+        }
+
+        $data = array_merge($extraData, [
+            'payment_status' => $paymentStatus,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->reservationRepository->updateById($reservationId, $data);
+    }
+
+    private function paymentSummary(array $reservation): array
+    {
+        $method = $this->normalizeRequestedPaymentMethod($reservation['requested_payment_method'] ?? null);
+        $amount = is_numeric($reservation['total_amount'] ?? null) ? (float) $reservation['total_amount'] : null;
+        $currency = (string) ($reservation['currency'] ?? 'EUR');
+        $settings = (new SettingService())->all();
+        $summary = [
+            'method' => $method,
+            'method_label' => $this->paymentMethodLabel($method),
+            'status' => (string) ($reservation['payment_status'] ?? Reservation::PAYMENT_STATUS_PENDING),
+            'status_label' => $this->paymentStatusLabel((string) ($reservation['payment_status'] ?? Reservation::PAYMENT_STATUS_PENDING)),
+            'amount' => $amount,
+            'amount_label' => $amount !== null ? number_format($amount, 0, ',', ' ') . ' ' . $currency : 'Montant à confirmer',
+            'reference' => (string) ($reservation['reference'] ?? ''),
+            'bank_iban' => trim((string) ($settings['payment_bank_iban'] ?? '')),
+            'bank_bic' => trim((string) ($settings['payment_bank_bic'] ?? '')),
+            'bank_account_holder' => trim((string) ($settings['payment_bank_account_holder'] ?? '')),
+            'bank_instructions' => trim((string) ($settings['payment_bank_instructions'] ?? '')),
+            'sumup_url' => '',
+            'sumup_label' => '',
+        ];
+
+        if ($method === Reservation::PAYMENT_METHOD_SUMUP_LINK) {
+            $sumup = $this->matchingSumupLink($settings, $amount);
+            $summary['sumup_url'] = $sumup['url'];
+            $summary['sumup_label'] = $sumup['label'];
+        }
+
+        return $summary;
+    }
+
+    private function matchingSumupLink(array $settings, ?float $amount): array
+    {
+        $links = [];
+
+        foreach (['300', '420'] as $key) {
+            $isActive = (string) ($settings['payment_sumup_' . $key . '_active'] ?? '1') === '1';
+            $url = trim((string) ($settings['payment_sumup_' . $key . '_url'] ?? ''));
+            if (!$isActive || $url === '') {
+                continue;
+            }
+
+            $links[] = [
+                'amount' => is_numeric($settings['payment_sumup_' . $key . '_amount'] ?? null) ? (float) $settings['payment_sumup_' . $key . '_amount'] : (float) $key,
+                'label' => trim((string) ($settings['payment_sumup_' . $key . '_label'] ?? ($key . ' €'))),
+                'url' => $url,
+            ];
+        }
+
+        if ($links === []) {
+            return ['label' => '', 'url' => ''];
+        }
+
+        if ($amount !== null) {
+            foreach ($links as $link) {
+                if (abs((float) $link['amount'] - $amount) < 0.01) {
+                    return $link;
+                }
+            }
+        }
+
+        return $links[0];
+    }
+
+    private function paymentMethodLabel(?string $method): string
+    {
+        return match ($method) {
+            Reservation::PAYMENT_METHOD_BANK_TRANSFER => 'Virement bancaire',
+            Reservation::PAYMENT_METHOD_SUMUP_LINK => 'Lien SumUp',
+            default => 'Non renseigné',
+        };
+    }
+
+    private function paymentStatusLabel(string $status): string
+    {
+        return match ($status) {
+            Reservation::PAYMENT_STATUS_REQUEST_SENT => 'Demande envoyée',
+            Reservation::PAYMENT_STATUS_PAID => 'Payé',
+            Reservation::PAYMENT_STATUS_REFUNDED => 'Remboursé',
+            default => 'En attente',
+        };
     }
 
     private function syncAvailabilityStatus(int $availabilityId, string $currentStatus, string $newStatus): void

@@ -12,6 +12,26 @@ class Reservation extends BaseModel
     public const STATUS_CANCELLED = 'cancelled';
     public const STATUS_COMPLETED = 'completed';
 
+    public const PAYMENT_METHOD_BANK_TRANSFER = 'bank_transfer';
+    public const PAYMENT_METHOD_SUMUP_LINK = 'sumup_link';
+
+    public const PAYMENT_METHODS = [
+        self::PAYMENT_METHOD_BANK_TRANSFER,
+        self::PAYMENT_METHOD_SUMUP_LINK,
+    ];
+
+    public const PAYMENT_STATUS_PENDING = 'pending';
+    public const PAYMENT_STATUS_REQUEST_SENT = 'request_sent';
+    public const PAYMENT_STATUS_PAID = 'paid';
+    public const PAYMENT_STATUS_REFUNDED = 'refunded';
+
+    public const PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_PENDING,
+        self::PAYMENT_STATUS_REQUEST_SENT,
+        self::PAYMENT_STATUS_PAID,
+        self::PAYMENT_STATUS_REFUNDED,
+    ];
+
     public const ACTIVE_SLOT_STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_CONFIRMED,

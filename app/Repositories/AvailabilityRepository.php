@@ -59,6 +59,9 @@ SQL;
         $paymentMethodSelect = $this->hasColumn('requested_payment_method', 'reservations')
             ? 'r.requested_payment_method AS reservation_requested_payment_method,'
             : 'NULL AS reservation_requested_payment_method,';
+        $paymentStatusSelect = $this->hasColumn('payment_status', 'reservations')
+            ? 'r.payment_status AS reservation_payment_status,'
+            : 'NULL AS reservation_payment_status,';
 
         $sql = <<<SQL
 SELECT
@@ -72,6 +75,7 @@ SELECT
     r.status AS reservation_status,
     r.participants_count AS reservation_participants_count,
     {$paymentMethodSelect}
+    {$paymentStatusSelect}
     c.first_name AS client_first_name,
     c.last_name AS client_last_name,
     c.email AS client_email,
@@ -214,7 +218,7 @@ SQL;
     public function findByIdWithBoatForUpdate(int $id): ?array
     {
         $sql = <<<SQL
-SELECT a.*, b.name AS boat_name, b.capacity AS boat_capacity, b.status AS boat_status
+SELECT a.*, b.name AS boat_name, b.capacity AS boat_capacity, b.status AS boat_status, b.price_full_day AS boat_price_full_day
 FROM availabilities a
 INNER JOIN boats b ON b.id = a.boat_id
 WHERE a.id = :id

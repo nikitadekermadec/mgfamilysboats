@@ -54,6 +54,13 @@ SQL;
 
     public function findByIdWithReservation(int $id): ?array
     {
+        $paymentMethodSelect = $this->hasColumn('requested_payment_method', 'reservations')
+            ? 'r.requested_payment_method,'
+            : 'NULL AS requested_payment_method,';
+        $paymentStatusSelect = $this->hasColumn('payment_status', 'reservations')
+            ? 'r.payment_status,'
+            : 'NULL AS payment_status,';
+
         $sql = <<<SQL
 SELECT
     el.*,
@@ -63,6 +70,10 @@ SELECT
     r.start_time,
     r.end_time,
     r.participants_count,
+    {$paymentMethodSelect}
+    {$paymentStatusSelect}
+    r.total_amount,
+    r.currency,
     r.status AS reservation_status,
     r.special_requests,
     r.requested_at,

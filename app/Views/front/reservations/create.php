@@ -167,6 +167,16 @@ require VIEW_PATH . '/front/partials/header.php';
                             <p class="section-copy mb-0" data-participants-help style="font-size: 0.95rem;">Choisissez un bateau pour ajuster la capacité maximale.</p>
                         </div>
 
+                        <div class="col-md-6">
+                            <label class="field-label" for="requested_payment_method">Moyen de paiement demandé *</label>
+                            <select id="requested_payment_method" name="requested_payment_method" required>
+                                <option value="">Choisir un moyen de paiement</option>
+                                <option value="bank_transfer" <?= old('requested_payment_method', '') === 'bank_transfer' ? 'selected' : ''; ?>>Virement bancaire</option>
+                                <option value="sumup_link" <?= old('requested_payment_method', '') === 'sumup_link' ? 'selected' : ''; ?>>Lien SumUp</option>
+                            </select>
+                            <p class="section-copy mb-0" style="font-size: 0.95rem;">La réservation sera confirmée manuellement après réception du paiement.</p>
+                        </div>
+
                         <div class="col-12">
                             <div class="form-section-label">Vos coordonnées</div>
                         </div>

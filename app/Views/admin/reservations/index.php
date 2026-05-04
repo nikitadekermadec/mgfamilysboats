@@ -49,12 +49,25 @@ $statusLabel = static fn (string $status): string => match ($status) {
     'cancelled' => 'Annulée',
     default => $status,
 };
-$paymentLabel = static function (array $reservation): string {
+$paymentMethodLabel = static fn (?string $method): string => match ((string) $method) {
+    'bank_transfer', 'transfer' => 'Virement bancaire',
+    'sumup_link' => 'Lien SumUp',
+    default => 'Non renseigné',
+};
+$paymentStatusLabel = static fn (?string $status): string => match ((string) $status) {
+    'request_sent' => 'Demande envoyée',
+    'paid' => 'Payé',
+    'refunded' => 'Remboursé',
+    default => 'En attente',
+};
+$paymentLabel = static function (array $reservation) use ($paymentMethodLabel): string {
+    $method = $paymentMethodLabel($reservation['requested_payment_method'] ?? null);
+
     if (is_numeric($reservation['total_amount'] ?? null)) {
-        return number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR');
+        return $method . ' · ' . number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR');
     }
 
-    return 'Non renseigné';
+    return $method;
 };
 $clientName = static fn (array $reservation): string => trim((string) ($reservation['first_name'] ?? '') . ' ' . (string) ($reservation['last_name'] ?? ''));
 $detailsPayload = [];
@@ -70,6 +83,7 @@ foreach (($dayReservations ?? []) as $date => $items) {
             'status' => (string) ($reservation['status'] ?? ''),
             'status_label' => $statusLabel((string) ($reservation['status'] ?? '')),
             'payment' => $paymentLabel($reservation),
+            'payment_status' => $paymentStatusLabel($reservation['payment_status'] ?? null),
         ];
     }
 }
@@ -415,15 +429,11 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                             </td>
                             <td><div class="admin-cell-title"><?= e((string) ($reservation['boat_name'] ?? '')); ?></div></td>
                             <td><div class="admin-cell-title"><?= e((string) $reservation['participants_count']); ?></div></td>
-                            <td><span class="admin-cell-meta"><?= e($paymentLabel($reservation)); ?></span></td>
+                            <td><span class="admin-cell-meta"><?= e($paymentLabel($reservation)); ?> · <?= e($paymentStatusLabel($reservation['payment_status'] ?? null)); ?></span></td>
                             <td>
                                 <div class="admin-action-row">
                                     <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-link">Ouvrir</a>
-                                    <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/confirm" onsubmit="return confirm('Confirmer la réservation de <?= e($clientName($reservation)); ?> pour le <?= e((string) $reservation['slot_date']); ?> ? Le système revérifiera la disponibilité et enverra un email client.');">
-                                        <?= csrf_field(); ?>
-                                        <input type="hidden" name="return_to" value="<?= e($returnUrl($currentMonth, (string) $reservation['slot_date'])); ?>">
-                                        <button class="admin-btn-primary" type="submit">Confirmer</button>
-                                    </form>
+                                    <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-primary">Traiter</a>
                                 </div>
                             </td>
                         </tr>
@@ -468,6 +478,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                     <th>Bateau</th>
                     <th>Journée</th>
                     <th>Participants</th>
+                    <th>Paiement</th>
                     <th>Statut</th>
                     <th>Action</th>
                 </tr>
@@ -505,6 +516,10 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e((string) $reservation['participants_count']); ?> personne<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?></div>
+                        </td>
+                        <td>
+                            <div class="admin-cell-title"><?= e($paymentMethodLabel($reservation['requested_payment_method'] ?? null)); ?></div>
+                            <span class="admin-cell-meta"><?= e($paymentStatusLabel($reservation['payment_status'] ?? null)); ?></span>
                         </td>
                         <td><?php $status = $reservation['status']; $label = $statusLabel((string) $reservation['status']); require VIEW_PATH . '/components/status_badge.php'; ?></td>
                         <td>

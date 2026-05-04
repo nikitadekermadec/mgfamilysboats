@@ -46,12 +46,14 @@ class ReservationController extends Controller
     {
         $reservation = null;
         $history = [];
+        $paymentSummary = [];
 
         try {
             $reservation = (new ReservationRepository())->findByIdWithRelations((int) $id);
 
             if ($reservation) {
                 $history = (new ReservationStatusHistoryRepository())->findByReservationIdWithAdmin((int) $id);
+                $paymentSummary = (new ReservationService())->paymentSummaryForReservation($reservation);
             }
         } catch (\Throwable $e) {
             logger('error', 'Admin reservation detail failed', ['error' => $e->getMessage(), 'id' => $id]);
@@ -67,11 +69,27 @@ class ReservationController extends Controller
             'pageTitle' => 'Détail réservation',
             'reservation' => $reservation,
             'history' => $history,
+            'paymentSummary' => $paymentSummary,
         ]);
     }
 
     public function confirm(string $id): void
     {
+        try {
+            $reservation = (new ReservationRepository())->findByIdWithRelations((int) $id);
+            $paymentStatus = (string) ($reservation['payment_status'] ?? 'pending');
+            $force = (string) ($this->request->post('force_confirm_without_payment') ?? '') === '1';
+
+            if ($paymentStatus !== 'paid' && !$force) {
+                Session::flash('error', 'Le paiement n’est pas marqué comme reçu. Cochez la confirmation explicite pour confirmer malgré tout.');
+                $this->redirect('/admin/reservations/' . (int) $id);
+            }
+        } catch (\Throwable $e) {
+            logger('error', 'Admin reservation payment pre-confirm check failed', ['error' => $e->getMessage(), 'id' => $id]);
+            Session::flash('error', 'Vérification du paiement impossible.');
+            $this->redirect('/admin/reservations/' . (int) $id);
+        }
+
         $this->updateStatus((int) $id, 'confirmed', 'Réservation confirmée par admin.');
     }
 
@@ -88,6 +106,36 @@ class ReservationController extends Controller
     public function complete(string $id): void
     {
         $this->updateStatus((int) $id, 'completed', 'Réservation clôturée par admin.');
+    }
+
+    public function markPaymentRequestSent(string $id): void
+    {
+        try {
+            (new ReservationService())->markPaymentRequestSent((int) $id);
+            Session::flash('success', 'Demande de paiement marquée comme envoyée.');
+        } catch (BusinessRuleException $e) {
+            Session::flash('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            logger('error', 'Admin payment request sent update failed', ['error' => $e->getMessage(), 'id' => $id]);
+            Session::flash('error', 'Mise à jour du paiement impossible.');
+        }
+
+        $this->redirect('/admin/reservations/' . (int) $id);
+    }
+
+    public function markPaymentReceived(string $id): void
+    {
+        try {
+            (new ReservationService())->markPaymentReceived((int) $id);
+            Session::flash('success', 'Paiement marqué comme reçu.');
+        } catch (BusinessRuleException $e) {
+            Session::flash('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            logger('error', 'Admin payment received update failed', ['error' => $e->getMessage(), 'id' => $id]);
+            Session::flash('error', 'Mise à jour du paiement impossible.');
+        }
+
+        $this->redirect('/admin/reservations/' . (int) $id);
     }
 
     private function updateStatus(int $reservationId, string $status, string $defaultNote): void

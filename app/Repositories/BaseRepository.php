@@ -87,19 +87,18 @@ abstract class BaseRepository
 
         try {
             $stmt = $this->db->prepare(
-                'SELECT 1
+                'SELECT COUNT(*)
                 FROM INFORMATION_SCHEMA.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME = :table_name
-                  AND COLUMN_NAME = :column_name
-                LIMIT 1'
+                  AND TABLE_NAME = :table
+                  AND COLUMN_NAME = :column'
             );
             $stmt->execute([
-                'table_name' => $tableName,
-                'column_name' => $column,
+                'table' => $tableName,
+                'column' => $column,
             ]);
 
-            return $this->columnExistsCache[$cacheKey] = $stmt->fetchColumn() !== false;
+            return $this->columnExistsCache[$cacheKey] = (int) $stmt->fetchColumn() > 0;
         } catch (\Throwable $e) {
             logger('error', 'Database column lookup failed', [
                 'table' => $tableName,

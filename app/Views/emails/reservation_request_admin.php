@@ -6,6 +6,7 @@ $startTime = (string) ($reservation['start_time'] ?? '');
 $endTime = (string) ($reservation['end_time'] ?? '');
 $reference = (string) ($reservation['reference'] ?? '');
 $participants = (int) ($reservation['participants_count'] ?? 0);
+$payment = is_array($reservation['payment'] ?? null) ? $reservation['payment'] : [];
 $email = (string) ($reservation['email'] ?? '');
 $phone = (string) ($reservation['phone'] ?? '');
 $country = trim((string) ($reservation['country'] ?? ''));
@@ -23,7 +24,10 @@ ob_start();
     <p style="margin:0 0 10px;"><strong>Date de demande :</strong> <?= e($requestedAt); ?></p>
     <p style="margin:0 0 10px;"><strong>Bateau :</strong> <?= e($boatName); ?></p>
     <p style="margin:0 0 10px;"><strong>Sortie :</strong> <?= e($slotDate); ?> de <?= e($startTime); ?> a <?= e($endTime); ?></p>
-    <p style="margin:0;"><strong>Participants :</strong> <?= e((string) $participants); ?></p>
+    <p style="margin:0 0 10px;"><strong>Participants :</strong> <?= e((string) $participants); ?></p>
+    <p style="margin:0 0 10px;"><strong>Moyen de paiement :</strong> <?= e((string) ($payment['method_label'] ?? 'Non renseigné')); ?></p>
+    <p style="margin:0 0 10px;"><strong>Montant :</strong> <?= e((string) ($payment['amount_label'] ?? 'Montant à confirmer')); ?></p>
+    <p style="margin:0;"><strong>Statut paiement :</strong> <?= e((string) ($payment['status_label'] ?? 'En attente')); ?></p>
 </div>
 
 <div style="margin-top:20px; padding:20px; border-radius:14px; background:#ffffff; border:1px solid #dbeaf4;">
