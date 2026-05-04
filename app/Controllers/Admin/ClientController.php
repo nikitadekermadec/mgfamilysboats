@@ -14,9 +14,18 @@ class ClientController extends Controller
     public function index(): void
     {
         $clients = [];
+        $clientReservationMap = [];
 
         try {
             $clients = (new ClientRepository())->findAll('created_at DESC');
+            $reservations = (new ReservationRepository())->findAllWithRelations();
+
+            foreach ($reservations as $reservation) {
+                $clientId = (int) ($reservation['client_id'] ?? 0);
+                if ($clientId > 0) {
+                    $clientReservationMap[$clientId][] = $reservation;
+                }
+            }
         } catch (\Throwable $e) {
             logger('error', 'Admin clients load failed', ['error' => $e->getMessage()]);
         }
@@ -24,6 +33,7 @@ class ClientController extends Controller
         $this->view('admin/clients/index', [
             'pageTitle' => 'Clients',
             'clients' => $clients,
+            'clientReservationMap' => $clientReservationMap,
         ]);
     }
 

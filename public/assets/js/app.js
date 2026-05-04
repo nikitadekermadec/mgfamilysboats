@@ -611,6 +611,7 @@ document.addEventListener("DOMContentLoaded", function () {
 runWhenReady(initBoatAvailabilityCalendars);
 runWhenReady(initAdminAvailabilityCalendars);
 runWhenReady(initAdminReservationsPage);
+runWhenReady(initAdminClientsPage);
 
 function runWhenReady(callback) {
     if (document.readyState === "loading") {
@@ -1406,4 +1407,53 @@ function initAdminReservationsPage() {
             input.addEventListener("change", applyFilters);
         }
     });
+}
+
+function initAdminClientsPage() {
+    const searchInput = document.querySelector("[data-admin-client-search]");
+    const rows = Array.from(document.querySelectorAll("[data-admin-client-row]"));
+    const countNode = document.querySelector("[data-admin-client-search-count]");
+    const emptyNode = document.querySelector("[data-admin-client-empty]");
+
+    if (!searchInput || rows.length === 0) {
+        return;
+    }
+
+    function normalize(value) {
+        return String(value || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function updateCount(count) {
+        if (!countNode) {
+            return;
+        }
+
+        countNode.textContent = count + " client" + (count > 1 ? "s" : "") + " affiché" + (count > 1 ? "s" : "");
+    }
+
+    function applySearch() {
+        const query = normalize(searchInput.value.trim());
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+            const haystack = normalize(row.dataset.search || row.textContent || "");
+            const visible = query === "" || haystack.includes(query);
+            row.style.display = visible ? "" : "none";
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        updateCount(visibleCount);
+
+        if (emptyNode) {
+            emptyNode.style.display = visibleCount === 0 ? "" : "none";
+        }
+    }
+
+    searchInput.addEventListener("input", applySearch);
+    applySearch();
 }
