@@ -30,8 +30,43 @@ $startOffset = ((int) $firstDay->format('N')) - 1;
 $daysInMonth = (int) $firstDay->format('t');
 $totalCells = (int) ceil(($startOffset + $daysInMonth) / 7) * 7;
 $gridStart = $firstDay->modify('-' . $startOffset . ' days');
-$detailsJson = json_encode($dayDetails ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$selectedDate = (string) ($selectedDate ?? '');
+$initialSelectedDates = is_array($initialSelectedDates ?? null) ? $initialSelectedDates : [];
+$assetUrl = static function (string $path): string {
+    $path = ltrim($path, '/');
+
+    if ($path === '') {
+        return '';
+    }
+
+    return str_starts_with($path, 'http') ? $path : url($path);
+};
+$adminCalendarUrl = static function (string $month, int $boatId, string $selectedDate = ''): string {
+    $query = ['month' => $month];
+
+    if ($boatId > 0) {
+        $query['boat_id'] = (string) $boatId;
+    }
+
+    if ($selectedDate !== '') {
+        $query['selected_date'] = $selectedDate;
+    }
+
+    return '/admin/availabilities?' . http_build_query($query);
+};
+$normalizedDayDetails = [];
+foreach (($dayDetails ?? []) as $date => $details) {
+    $normalizedDayDetails[$date] = [];
+    foreach ((array) $details as $detail) {
+        $coverPath = (string) ($detail['boat_cover_image'] ?? '');
+        $detail['boat_cover_url'] = $assetUrl($coverPath);
+        $normalizedDayDetails[$date][] = $detail;
+    }
+}
+$detailsJson = json_encode($normalizedDayDetails, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
+$initialSelectedDatesJson = json_encode($initialSelectedDates, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$initialSelectedDatesJson = is_string($initialSelectedDatesJson) ? $initialSelectedDatesJson : '[]';
 $csrfTokenName = (string) config('app.csrf_token_name', '_csrf_token');
 $csrfToken = csrf_token();
 ?>
@@ -103,6 +138,26 @@ $csrfToken = csrf_token();
         line-height: 1.35;
     }
 
+    .admin-calendar-boat-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        margin-top: 0.35rem;
+    }
+
+    .admin-calendar-boat-chip {
+        max-width: 100%;
+        padding: 0.16rem 0.38rem;
+        border-radius: 999px;
+        background: var(--admin-surface-soft);
+        color: var(--admin-text);
+        font-size: 0.72rem;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .admin-calendar-actions {
         display: flex;
         flex-wrap: wrap;
@@ -135,7 +190,7 @@ $csrfToken = csrf_token();
 
     .admin-boat-choice {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-columns: auto 3rem minmax(0, 1fr) auto;
         align-items: center;
         gap: 0.75rem;
         padding: 0.75rem 0.85rem;
@@ -154,11 +209,46 @@ $csrfToken = csrf_token();
         text-align: right;
     }
 
+    .admin-boat-thumb {
+        width: 3rem;
+        height: 2.25rem;
+        border-radius: 0.55rem;
+        background: linear-gradient(135deg, #edf2f7, #dbe5ee);
+        color: var(--admin-text-soft);
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+        font-weight: 800;
+        overflow: hidden;
+    }
+
+    .admin-boat-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .admin-bulk-summary {
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--admin-border);
+        border-radius: 0.75rem;
+        background: var(--admin-surface-soft);
+        color: var(--admin-text);
+        font-weight: 700;
+    }
+
     .admin-day-detail-row {
         display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
         gap: 0.45rem;
         padding: 0.85rem 0;
         border-bottom: 1px solid var(--admin-border);
+    }
+
+    .admin-day-detail-content {
+        display: grid;
+        gap: 0.45rem;
     }
 
     .admin-day-detail-actions {
@@ -179,12 +269,16 @@ $csrfToken = csrf_token();
         }
 
         .admin-boat-choice {
-            grid-template-columns: auto 1fr;
+            grid-template-columns: auto 3rem 1fr;
         }
 
         .admin-boat-choice-status {
-            grid-column: 2;
+            grid-column: 3;
             text-align: left;
+        }
+
+        .admin-day-detail-row {
+            grid-template-columns: 3.5rem minmax(0, 1fr);
         }
     }
 </style>
@@ -203,18 +297,19 @@ $csrfToken = csrf_token();
             <p class="admin-card-subtitle">Sélectionnez les jours à ouvrir ou bloquer, puis choisissez les bateaux concernés.</p>
         </div>
         <div class="admin-calendar-actions" style="margin-top: 0;">
-            <a class="admin-btn-secondary" href="/admin/availabilities?month=<?= e((string) $previousMonth); ?>&boat_id=<?= e((string) $selectedBoatId); ?>">Mois précédent</a>
-            <a class="admin-btn-secondary" href="/admin/availabilities?month=<?= e((string) $nextMonth); ?>&boat_id=<?= e((string) $selectedBoatId); ?>">Mois suivant</a>
+            <a class="admin-btn-secondary" data-admin-month-nav href="<?= e($adminCalendarUrl((string) $previousMonth, $selectedBoatId, $selectedDate)); ?>">Mois précédent</a>
+            <a class="admin-btn-secondary" data-admin-month-nav href="<?= e($adminCalendarUrl((string) $nextMonth, $selectedBoatId, $selectedDate)); ?>">Mois suivant</a>
         </div>
     </div>
 
     <h3 class="admin-calendar-month-title"><?= e($monthLabel); ?></h3>
 
-    <form method="post" action="/admin/availabilities" style="display: grid; gap: 1rem; margin-top: 1rem;">
+    <form method="post" action="/admin/availabilities" data-admin-bulk-form style="display: grid; gap: 1rem; margin-top: 1rem;">
         <?= csrf_field(); ?>
         <input type="hidden" name="mode" value="selected_dates">
         <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
         <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
+        <input type="hidden" name="return_selected_date" data-admin-return-selected-date value="<?= e($selectedDate); ?>">
         <div data-admin-selected-dates></div>
 
         <div class="admin-calendar-grid" aria-hidden="true">
@@ -250,6 +345,10 @@ $csrfToken = csrf_token();
             <span class="admin-cell-meta" data-admin-selected-count>0 jour sélectionné</span>
         </div>
 
+        <div class="admin-bulk-summary" data-admin-bulk-summary>
+            Sélectionnez des jours et des bateaux pour préparer une action en masse.
+        </div>
+
         <div>
             <div class="admin-cell-title">Bateaux concernés</div>
             <p class="admin-cell-meta">Les bateaux masqués ou en maintenance sont ignorés automatiquement et comptés dans le résumé.</p>
@@ -263,9 +362,15 @@ $csrfToken = csrf_token();
                         'inactive' => 'Masqué du site',
                         default => $boatStatus,
                     };
+                    $boatCoverUrl = $assetUrl((string) ($boat['cover_image'] ?? ''));
                     ?>
                     <label class="admin-boat-choice">
-                        <input type="checkbox" name="boat_ids[]" value="<?= e((string) $boat['id']); ?>">
+                        <input type="checkbox" name="boat_ids[]" value="<?= e((string) $boat['id']); ?>" data-admin-boat-checkbox>
+                        <span class="admin-boat-thumb" aria-hidden="true">
+                            <?php if ($boatCoverUrl !== ''): ?>
+                                <img src="<?= e($boatCoverUrl); ?>" alt="">
+                            <?php endif; ?>
+                        </span>
                         <span><?= e((string) $boat['name']); ?></span>
                         <span class="admin-boat-choice-status"><?= e($boatStatusLabel); ?></span>
                     </label>
@@ -298,14 +403,14 @@ $csrfToken = csrf_token();
             <p class="admin-card-subtitle">Comprenez l’état du planning et agissez sur un jour précis.</p>
         </div>
         <div class="admin-calendar-actions" style="margin-top: 0;">
-            <a class="admin-btn-secondary" href="/admin/availabilities?month=<?= e((string) $previousMonth); ?>&boat_id=<?= e((string) $selectedBoatId); ?>">Mois précédent</a>
-            <a class="admin-btn-secondary" href="/admin/availabilities?month=<?= e((string) $nextMonth); ?>&boat_id=<?= e((string) $selectedBoatId); ?>">Mois suivant</a>
+            <a class="admin-btn-secondary" data-admin-month-nav href="<?= e($adminCalendarUrl((string) $previousMonth, $selectedBoatId, $selectedDate)); ?>">Mois précédent</a>
+            <a class="admin-btn-secondary" data-admin-month-nav href="<?= e($adminCalendarUrl((string) $nextMonth, $selectedBoatId, $selectedDate)); ?>">Mois suivant</a>
         </div>
     </div>
 
     <h3 class="admin-calendar-month-title"><?= e($monthLabel); ?></h3>
 
-    <form method="get" action="/admin/availabilities" class="admin-form-grid" style="margin-bottom: 1rem;">
+    <form method="get" action="/admin/availabilities" class="admin-form-grid" data-admin-filter-form style="margin-bottom: 1rem;">
         <label>
             Mois
             <input type="month" name="month" value="<?= e((string) $currentMonth); ?>">
@@ -352,6 +457,16 @@ $csrfToken = csrf_token();
                         <span>Disponible : <?= e((string) ($summary['available'] ?? 0)); ?></span>
                         <span>Réservé : <?= e((string) ($summary['reserved'] ?? 0)); ?></span>
                         <span>Bloqué : <?= e((string) ($summary['blocked'] ?? 0)); ?></span>
+                        <?php if (!empty($summary['boat_names']) && is_array($summary['boat_names'])): ?>
+                            <span class="admin-calendar-boat-chips">
+                                <?php foreach ($summary['boat_names'] as $boatName): ?>
+                                    <span class="admin-calendar-boat-chip"><?= e((string) $boatName); ?></span>
+                                <?php endforeach; ?>
+                                <?php if ((int) ($summary['boat_total'] ?? 0) > count($summary['boat_names'])): ?>
+                                    <span class="admin-calendar-boat-chip">+<?= e((string) ((int) $summary['boat_total'] - count($summary['boat_names']))); ?></span>
+                                <?php endif; ?>
+                            </span>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </span>
             </button>
@@ -418,6 +533,7 @@ $csrfToken = csrf_token();
                                             <?= csrf_field(); ?>
                                             <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
                                             <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
+                                            <input type="hidden" name="return_selected_date" value="<?= e($selectedDate); ?>">
                                             <select name="status">
                                                 <option value="available" <?= $selectedStatus === 'available' ? 'selected' : ''; ?>>Disponible</option>
                                                 <option value="blocked" <?= $selectedStatus === 'blocked' ? 'selected' : ''; ?>>Bloqué</option>
@@ -425,11 +541,12 @@ $csrfToken = csrf_token();
                                             <input type="text" name="block_reason" value="<?= e((string) ($slot['block_reason'] ?? '')); ?>" placeholder="Raison du blocage">
                                             <button type="submit" class="admin-btn-secondary">Mettre à jour</button>
                                         </form>
-                                        <form method="post" action="/admin/availabilities/<?= e((string) $slot['id']); ?>/delete" onsubmit="return confirm('Supprimer cette disponibilité journée ?');">
+                                        <form method="post" action="/admin/availabilities/<?= e((string) $slot['id']); ?>/delete" onsubmit="return confirm('Retirer cette journée du calendrier ? Les journées réservées restent verrouillées par le système.');">
                                             <?= csrf_field(); ?>
                                             <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
                                             <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
-                                            <button type="submit" class="admin-btn-danger">Supprimer la journée</button>
+                                            <input type="hidden" name="return_selected_date" value="<?= e($selectedDate); ?>">
+                                            <button type="submit" class="admin-btn-danger">Retirer la journée</button>
                                         </form>
                                     </div>
                                 <?php endif; ?>
@@ -451,6 +568,8 @@ $csrfToken = csrf_token();
     data-csrf-token="<?= e($csrfToken); ?>"
     data-return-month="<?= e((string) $currentMonth); ?>"
     data-return-boat-id="<?= e((string) $selectedBoatId); ?>"
+    data-initial-read-date="<?= e($selectedDate); ?>"
+    data-initial-selected-dates="<?= e($initialSelectedDatesJson); ?>"
 ><?= $detailsJson; ?></script>
 
 <?php require VIEW_PATH . '/admin/partials/footer.php'; ?>

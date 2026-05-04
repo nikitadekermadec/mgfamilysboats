@@ -61,6 +61,8 @@ SELECT
     a.*,
     b.name AS boat_name,
     b.status AS boat_status,
+    bi.file_path AS cover_image,
+    bi.alt_text AS cover_alt,
     r.id AS reservation_id,
     r.reference AS reservation_reference,
     r.status AS reservation_status,
@@ -68,6 +70,13 @@ SELECT
     c.last_name AS client_last_name
 FROM availabilities a
 INNER JOIN boats b ON b.id = a.boat_id
+LEFT JOIN boat_images bi ON bi.id = (
+    SELECT bi2.id
+    FROM boat_images bi2
+    WHERE bi2.boat_id = b.id
+    ORDER BY bi2.is_cover DESC, bi2.sort_order ASC, bi2.id ASC
+    LIMIT 1
+)
 LEFT JOIN reservations r ON r.availability_id = a.id
     AND r.status IN ('pending', 'confirmed', 'completed')
 LEFT JOIN clients c ON c.id = r.client_id

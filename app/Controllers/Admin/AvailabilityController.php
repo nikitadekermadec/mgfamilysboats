@@ -21,6 +21,8 @@ class AvailabilityController extends Controller
         $boats = [];
         $selectedBoatId = (int) $this->request->query('boat_id', 0);
         $month = (string) $this->request->query('month', date('Y-m'));
+        $selectedDate = $this->normalizeSelectedDate((string) $this->request->query('selected_date', ''));
+        $initialSelectedDates = $this->normalizeSelectedDatesFromQuery($this->request->query('selected_dates', ''));
         $monthDate = $this->parseMonth($month) ?? new DateTimeImmutable('first day of this month');
         $month = $monthDate->format('Y-m');
         $dateFrom = $monthDate->format('Y-m-01');
@@ -32,7 +34,7 @@ class AvailabilityController extends Controller
             $availabilityRepo = new AvailabilityRepository();
             $boatRepo = new BoatRepository();
 
-            $boats = $boatRepo->findAll('name ASC');
+            $boats = $boatRepo->findAllForAdmin();
             $availabilities = $availabilityRepo->findAdminCalendarRows($dateFrom, $dateTo, $selectedBoatId > 0 ? $selectedBoatId : null);
             [$calendarDays, $dayDetails] = $this->buildCalendarViewData($availabilities, $boats, $selectedBoatId, $monthDate);
         } catch (\Throwable $e) {
@@ -50,6 +52,8 @@ class AvailabilityController extends Controller
             'previousMonth' => $monthDate->modify('-1 month')->format('Y-m'),
             'nextMonth' => $monthDate->modify('+1 month')->format('Y-m'),
             'selectedBoatId' => $selectedBoatId,
+            'selectedDate' => $selectedDate,
+            'initialSelectedDates' => $initialSelectedDates,
         ]);
     }
 
@@ -96,6 +100,7 @@ class AvailabilityController extends Controller
             'block_reason' => $this->request->post('block_reason'),
             'return_month' => $this->request->post('return_month'),
             'return_boat_id' => $this->request->post('return_boat_id'),
+            'return_selected_date' => $this->request->post('return_selected_date'),
         ];
 
         $validation = Validator::validate($input, [
@@ -143,6 +148,40 @@ class AvailabilityController extends Controller
         }
 
         return $monthDate;
+    }
+
+    private function normalizeSelectedDate(string $date): string
+    {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $errors = DateTimeImmutable::getLastErrors();
+        $warningCount = is_array($errors) ? (int) ($errors['warning_count'] ?? 0) : 0;
+        $errorCount = is_array($errors) ? (int) ($errors['error_count'] ?? 0) : 0;
+
+        if (
+            !$parsed instanceof DateTimeImmutable
+            || $parsed->format('Y-m-d') !== $date
+            || $warningCount > 0
+            || $errorCount > 0
+        ) {
+            return '';
+        }
+
+        return $date;
+    }
+
+    private function normalizeSelectedDatesFromQuery(mixed $dates): array
+    {
+        $rawDates = is_array($dates) ? $dates : explode(',', (string) $dates);
+        $normalized = [];
+
+        foreach ($rawDates as $date) {
+            $date = $this->normalizeSelectedDate(trim((string) $date));
+            if ($date !== '') {
+                $normalized[$date] = $date;
+            }
+        }
+
+        return array_values($normalized);
     }
 
     private function buildCalendarViewData(array $availabilities, array $boats, int $selectedBoatId, DateTimeImmutable $monthDate): array
@@ -205,12 +244,19 @@ class AvailabilityController extends Controller
             }
         }
 
+        $boatNames = array_values(array_unique(array_filter(array_map(
+            static fn (array $row): string => (string) ($row['boat_name'] ?? ''),
+            $rows
+        ))));
+
         return [
             'date' => $date,
             'mode' => 'all',
             'available' => $counts['available'],
             'reserved' => $counts['reserved'],
             'blocked' => $counts['blocked'],
+            'boat_names' => array_slice($boatNames, 0, 3),
+            'boat_total' => count($boatNames),
         ];
     }
 
@@ -241,6 +287,8 @@ class AvailabilityController extends Controller
                 'boat_id' => $boatId,
                 'boat_name' => (string) $boat['name'],
                 'boat_status' => (string) ($boat['status'] ?? ''),
+                'boat_cover_image' => (string) ($row['cover_image'] ?? $boat['cover_image'] ?? ''),
+                'boat_cover_alt' => (string) ($row['cover_alt'] ?? $boat['cover_alt'] ?? $boat['name'] ?? ''),
                 'availability_id' => $row ? (int) $row['id'] : null,
                 'status' => $status,
                 'status_label' => $this->statusLabel($status),
@@ -273,7 +321,7 @@ class AvailabilityController extends Controller
 
     public function update(string $id): void
     {
-        $input = $this->request->only(['status', 'block_reason', 'return_month', 'return_boat_id']);
+        $input = $this->request->only(['status', 'block_reason', 'return_month', 'return_boat_id', 'return_selected_date']);
         $validation = Validator::validate($input, [
             'status' => 'required|in:available,blocked,unavailable',
         ]);
@@ -302,6 +350,7 @@ class AvailabilityController extends Controller
         $input = [
             'return_month' => $this->request->post('return_month'),
             'return_boat_id' => $this->request->post('return_boat_id'),
+            'return_selected_date' => $this->request->post('return_selected_date'),
         ];
 
         try {
@@ -354,6 +403,11 @@ class AvailabilityController extends Controller
 
         if ($boatId > 0) {
             $query['boat_id'] = (string) $boatId;
+        }
+
+        $selectedDate = $this->normalizeSelectedDate((string) ($input['return_selected_date'] ?? ''));
+        if ($selectedDate !== '') {
+            $query['selected_date'] = $selectedDate;
         }
 
         return '/admin/availabilities' . ($query !== [] ? '?' . http_build_query($query) : '');
