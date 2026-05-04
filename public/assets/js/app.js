@@ -610,6 +610,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 runWhenReady(initBoatAvailabilityCalendars);
 runWhenReady(initAdminAvailabilityCalendars);
+runWhenReady(initAdminReservationsPage);
 
 function runWhenReady(callback) {
     if (document.readyState === "loading") {
@@ -1245,4 +1246,164 @@ function initAdminAvailabilityCalendars() {
             detailsBodyNode.innerHTML = "La date précédemment sélectionnée n’est pas dans le mois affiché. Choisissez un jour du calendrier.";
         }
     }
+}
+
+function initAdminReservationsPage() {
+    const dataNode = document.getElementById("admin-reservations-calendar-data");
+    const calendar = document.querySelector("[data-admin-reservation-calendar]");
+    const titleNode = document.querySelector("[data-admin-reservation-details-title]");
+    const bodyNode = document.querySelector("[data-admin-reservation-details-body]");
+    const filterStatus = document.querySelector("[data-admin-reservation-filter-status]");
+    const filterDate = document.querySelector("[data-admin-reservation-filter-date]");
+    const filterSearch = document.querySelector("[data-admin-reservation-filter-search]");
+    const rows = Array.from(document.querySelectorAll("[data-admin-reservation-row]"));
+
+    if (!dataNode && !rows.length) {
+        return;
+    }
+
+    let reservationsByDate = {};
+    const csrfName = dataNode ? dataNode.dataset.csrfName || "_csrf_token" : "_csrf_token";
+    const csrfToken = dataNode ? dataNode.dataset.csrfToken || "" : "";
+    const currentMonth = dataNode ? dataNode.dataset.currentMonth || "" : "";
+    const initialSelectedDate = dataNode ? dataNode.dataset.selectedDate || "" : "";
+
+    if (dataNode) {
+        try {
+            reservationsByDate = JSON.parse(dataNode.textContent || "{}");
+        } catch (error) {
+            reservationsByDate = {};
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function formatDate(date) {
+        const parts = String(date || "").split("-");
+        if (parts.length !== 3) {
+            return String(date || "");
+        }
+
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
+    }
+
+    function returnTo(date) {
+        const params = new URLSearchParams();
+        if (currentMonth) {
+            params.set("month", currentMonth);
+        }
+        if (date) {
+            params.set("selected_date", date);
+        }
+
+        return "/admin/reservations" + (params.toString() ? "?" + params.toString() : "");
+    }
+
+    function reservationActions(reservation, date) {
+        const id = encodeURIComponent(reservation.id || "");
+        const returnValue = escapeHtml(returnTo(date));
+        const csrfInput = '<input type="hidden" name="' + escapeHtml(csrfName) + '" value="' + escapeHtml(csrfToken) + '">' +
+            '<input type="hidden" name="return_to" value="' + returnValue + '">';
+        const openAction = '<a class="admin-btn-link" href="/admin/reservations/' + id + '">Ouvrir</a>';
+        let actions = openAction;
+
+        if (reservation.status === "pending") {
+            actions += '<form method="post" action="/admin/reservations/' + id + '/confirm">' + csrfInput + '<button class="admin-btn-primary" type="submit">Confirmer</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/reject">' + csrfInput + '<button class="admin-btn-danger" type="submit">Refuser</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel">' + csrfInput + '<button class="admin-btn-secondary" type="submit">Annuler</button></form>';
+        } else if (reservation.status === "confirmed") {
+            actions += '<form method="post" action="/admin/reservations/' + id + '/complete">' + csrfInput + '<button class="admin-btn-secondary" type="submit">Clôturer</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel">' + csrfInput + '<button class="admin-btn-danger" type="submit">Annuler</button></form>';
+        }
+
+        return '<div class="admin-action-row">' + actions + '</div>';
+    }
+
+    function renderDay(date) {
+        if (!titleNode || !bodyNode) {
+            return;
+        }
+
+        const reservations = Array.isArray(reservationsByDate[date]) ? reservationsByDate[date] : [];
+        titleNode.textContent = "Réservations du " + formatDate(date);
+
+        if (reservations.length === 0) {
+            bodyNode.innerHTML = "Aucune réservation client pour cette journée.";
+            return;
+        }
+
+        bodyNode.innerHTML = '<div class="admin-reservation-detail-list">' + reservations.map(function (reservation) {
+            return '<div class="admin-reservation-detail-row">' +
+                '<div>' +
+                    '<div class="admin-cell-title">' + escapeHtml(reservation.client) + ' · ' + escapeHtml(reservation.boat) + '</div>' +
+                    '<div class="admin-cell-meta">' + escapeHtml(reservation.participants) + ' participant' + (Number(reservation.participants) > 1 ? "s" : "") +
+                    ' · ' + escapeHtml(reservation.status_label) +
+                    ' · Paiement demandé : ' + escapeHtml(reservation.payment) + '</div>' +
+                    '<div class="admin-cell-meta">Référence : ' + escapeHtml(reservation.reference) + '</div>' +
+                '</div>' +
+                reservationActions(reservation, date) +
+            "</div>";
+        }).join("") + "</div>";
+    }
+
+    if (calendar) {
+        calendar.addEventListener("click", function (event) {
+            const button = event.target.closest("[data-admin-reservation-date]");
+
+            if (!button || button.disabled) {
+                return;
+            }
+
+            const date = button.dataset.adminReservationDate || "";
+            document.querySelectorAll("[data-admin-reservation-date]").forEach(function (candidate) {
+                candidate.classList.toggle("is-selected", candidate === button);
+            });
+            renderDay(date);
+
+            const url = new URL(window.location.href);
+            url.searchParams.set("selected_date", date);
+            if (currentMonth) {
+                url.searchParams.set("month", currentMonth);
+            }
+            window.history.replaceState({}, "", url.pathname + url.search);
+        });
+    }
+
+    if (initialSelectedDate && calendar) {
+        const selectedButton = calendar.querySelector("[data-admin-reservation-date='" + initialSelectedDate + "']");
+        if (selectedButton) {
+            selectedButton.classList.add("is-selected");
+            renderDay(initialSelectedDate);
+        } else if (titleNode && bodyNode) {
+            titleNode.textContent = "Réservations du jour";
+            bodyNode.innerHTML = "La date sélectionnée n’est pas dans le mois affiché. Choisissez une journée du calendrier.";
+        }
+    }
+
+    function applyFilters() {
+        const status = filterStatus ? filterStatus.value : "";
+        const date = filterDate ? filterDate.value : "";
+        const search = filterSearch ? filterSearch.value.trim().toLowerCase() : "";
+
+        rows.forEach(function (row) {
+            const matchesStatus = !status || row.dataset.status === status;
+            const matchesDate = !date || row.dataset.date === date;
+            const matchesSearch = !search || (row.dataset.search || "").includes(search);
+            row.style.display = matchesStatus && matchesDate && matchesSearch ? "" : "none";
+        });
+    }
+
+    [filterStatus, filterDate, filterSearch].forEach(function (input) {
+        if (input) {
+            input.addEventListener("input", applyFilters);
+            input.addEventListener("change", applyFilters);
+        }
+    });
 }

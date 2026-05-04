@@ -10,12 +10,17 @@ use App\Exceptions\BusinessRuleException;
 use App\Repositories\ReservationRepository;
 use App\Repositories\ReservationStatusHistoryRepository;
 use App\Services\ReservationService;
+use DateTimeImmutable;
 
 class ReservationController extends Controller
 {
     public function index(): void
     {
         $reservations = [];
+        $month = (string) $this->request->query('month', date('Y-m'));
+        $monthDate = $this->parseMonth($month) ?? new DateTimeImmutable('first day of this month');
+        $month = $monthDate->format('Y-m');
+        $selectedDate = $this->normalizeDate((string) $this->request->query('selected_date', ''));
 
         try {
             $reservations = (new ReservationRepository())->findAllWithRelations();
@@ -26,6 +31,14 @@ class ReservationController extends Controller
         $this->view('admin/reservations/index', [
             'pageTitle' => 'Réservations',
             'reservations' => $reservations,
+            'calendarDays' => $this->buildCalendarDays($reservations, $monthDate),
+            'dayReservations' => $this->buildDayReservations($reservations, $monthDate),
+            'pendingReservations' => $this->buildPendingReservations($reservations),
+            'currentMonth' => $month,
+            'currentMonthDate' => $monthDate,
+            'previousMonth' => $monthDate->modify('-1 month')->format('Y-m'),
+            'nextMonth' => $monthDate->modify('+1 month')->format('Y-m'),
+            'selectedDate' => $selectedDate,
         ]);
     }
 
@@ -80,6 +93,7 @@ class ReservationController extends Controller
     private function updateStatus(int $reservationId, string $status, string $defaultNote): void
     {
         $note = (string) ($this->request->post('note') ?? $defaultNote);
+        $returnTo = $this->safeReturnTo((string) ($this->request->post('return_to') ?? ''));
 
         try {
             $success = (new ReservationService())->updateStatus($reservationId, $status, $note);
@@ -96,6 +110,164 @@ class ReservationController extends Controller
             Session::flash('error', 'Une erreur est survenue.');
         }
 
-        $this->redirect('/admin/reservations/' . $reservationId);
+        $this->redirect($returnTo !== '' ? $returnTo : '/admin/reservations/' . $reservationId);
+    }
+
+    private function parseMonth(string $month): ?DateTimeImmutable
+    {
+        $monthDate = DateTimeImmutable::createFromFormat('!Y-m', $month);
+        $errors = DateTimeImmutable::getLastErrors();
+        $warningCount = is_array($errors) ? (int) ($errors['warning_count'] ?? 0) : 0;
+        $errorCount = is_array($errors) ? (int) ($errors['error_count'] ?? 0) : 0;
+
+        if (
+            !$monthDate instanceof DateTimeImmutable
+            || $monthDate->format('Y-m') !== $month
+            || $warningCount > 0
+            || $errorCount > 0
+        ) {
+            return null;
+        }
+
+        return $monthDate;
+    }
+
+    private function normalizeDate(string $date): string
+    {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $errors = DateTimeImmutable::getLastErrors();
+        $warningCount = is_array($errors) ? (int) ($errors['warning_count'] ?? 0) : 0;
+        $errorCount = is_array($errors) ? (int) ($errors['error_count'] ?? 0) : 0;
+
+        if (
+            !$parsed instanceof DateTimeImmutable
+            || $parsed->format('Y-m-d') !== $date
+            || $warningCount > 0
+            || $errorCount > 0
+        ) {
+            return '';
+        }
+
+        return $date;
+    }
+
+    private function buildCalendarDays(array $reservations, DateTimeImmutable $monthDate): array
+    {
+        $month = $monthDate->format('Y-m');
+        $days = [];
+
+        foreach ($reservations as $reservation) {
+            $date = (string) ($reservation['slot_date'] ?? '');
+            if (!str_starts_with($date, $month)) {
+                continue;
+            }
+
+            if (!isset($days[$date])) {
+                $days[$date] = [
+                    'date' => $date,
+                    'total' => 0,
+                    'pending' => 0,
+                    'confirmed' => 0,
+                    'completed' => 0,
+                    'issue' => 0,
+                    'boat_names' => [],
+                    'status' => 'none',
+                    'label' => 'Aucune réservation',
+                ];
+            }
+
+            $status = (string) ($reservation['status'] ?? '');
+            $days[$date]['total']++;
+
+            if ($status === 'pending') {
+                $days[$date]['pending']++;
+            } elseif ($status === 'confirmed') {
+                $days[$date]['confirmed']++;
+            } elseif ($status === 'completed') {
+                $days[$date]['completed']++;
+            } elseif (in_array($status, ['rejected', 'cancelled'], true)) {
+                $days[$date]['issue']++;
+            }
+
+            $boatName = trim((string) ($reservation['boat_name'] ?? ''));
+            if ($boatName !== '') {
+                $days[$date]['boat_names'][$boatName] = $boatName;
+            }
+        }
+
+        foreach ($days as $date => $day) {
+            $status = 'none';
+            $label = 'Aucune réservation';
+
+            if ((int) $day['pending'] > 0) {
+                $status = 'pending';
+                $label = 'En attente';
+            } elseif ((int) $day['confirmed'] > 0) {
+                $status = 'confirmed';
+                $label = 'Confirmée';
+            } elseif ((int) $day['completed'] > 0) {
+                $status = 'completed';
+                $label = 'Clôturée';
+            } elseif ((int) $day['issue'] > 0) {
+                $status = 'issue';
+                $label = 'Refusée / annulée';
+            }
+
+            $boatNames = array_values($day['boat_names']);
+            $day['status'] = $status;
+            $day['label'] = $label;
+            $day['boat_names'] = array_slice($boatNames, 0, 2);
+            $day['boat_total'] = count($boatNames);
+            $days[$date] = $day;
+        }
+
+        return $days;
+    }
+
+    private function buildDayReservations(array $reservations, DateTimeImmutable $monthDate): array
+    {
+        $month = $monthDate->format('Y-m');
+        $days = [];
+
+        foreach ($reservations as $reservation) {
+            $date = (string) ($reservation['slot_date'] ?? '');
+            if (!str_starts_with($date, $month)) {
+                continue;
+            }
+
+            $days[$date][] = $reservation;
+        }
+
+        ksort($days);
+
+        return $days;
+    }
+
+    private function buildPendingReservations(array $reservations): array
+    {
+        $pending = array_values(array_filter(
+            $reservations,
+            static fn (array $reservation): bool => (string) ($reservation['status'] ?? '') === 'pending'
+        ));
+
+        usort($pending, static function (array $a, array $b): int {
+            return strcmp((string) ($a['slot_date'] ?? ''), (string) ($b['slot_date'] ?? ''))
+                ?: strcmp((string) ($a['requested_at'] ?? ''), (string) ($b['requested_at'] ?? ''));
+        });
+
+        return array_slice($pending, 0, 5);
+    }
+
+    private function safeReturnTo(string $returnTo): string
+    {
+        $path = (string) parse_url($returnTo, PHP_URL_PATH);
+
+        if ($path !== '/admin/reservations') {
+            return '';
+        }
+
+        $query = (string) parse_url($returnTo, PHP_URL_QUERY);
+
+        return $path . ($query !== '' ? '?' . $query : '');
     }
 }

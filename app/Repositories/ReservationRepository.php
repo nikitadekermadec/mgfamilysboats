@@ -11,7 +11,13 @@ class ReservationRepository extends BaseRepository
     public function findAllWithRelations(): array
     {
         $sql = <<<SQL
-SELECT r.*, b.name AS boat_name, c.first_name, c.last_name
+SELECT
+    r.*,
+    b.name AS boat_name,
+    c.first_name,
+    c.last_name,
+    c.email,
+    c.phone
 FROM reservations r
 INNER JOIN boats b ON b.id = r.boat_id
 INNER JOIN clients c ON c.id = r.client_id
