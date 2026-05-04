@@ -36,7 +36,11 @@ Reference a indiquer : <?= $reference . "\n"; ?>
 Pour confirmer votre reservation, merci de regler via le lien SumUp ci-dessous.
 Sans reception du paiement, la reservation ne pourra pas etre confirmee.
 
-Lien SumUp : <?= (string) ($payment['sumup_url'] ?? '') . "\n"; ?>
+<?php if (!empty($payment['sumup_url'])): ?>
+Lien SumUp : <?= (string) $payment['sumup_url'] . "\n"; ?>
+<?php else: ?>
+Lien de paiement en preparation, l'equipe vous le transmettra rapidement.
+<?php endif; ?>
 Reference reservation : <?= $reference . "\n"; ?>
 <?php endif; ?>
 <?php if ($specialRequests !== ''): ?>

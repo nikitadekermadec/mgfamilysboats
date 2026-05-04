@@ -12,6 +12,7 @@ use App\Models\Reservation;
 use App\Repositories\AvailabilityRepository;
 use App\Repositories\ReservationRepository;
 use App\Repositories\ReservationStatusHistoryRepository;
+use App\Repositories\SumupLinkRepository;
 
 class ReservationService
 {
@@ -21,7 +22,8 @@ class ReservationService
         private readonly ClientService $clientService = new ClientService(),
         private readonly AvailabilityRepository $availabilityRepository = new AvailabilityRepository(),
         private readonly AvailabilityService $availabilityService = new AvailabilityService(),
-        private readonly EmailService $emailService = new EmailService()
+        private readonly EmailService $emailService = new EmailService(),
+        private readonly SumupLinkRepository $sumupLinkRepository = new SumupLinkRepository()
     ) {
     }
 
@@ -70,6 +72,10 @@ class ReservationService
             $timestamp = date('Y-m-d H:i:s');
 
             $requestedPaymentMethod = $this->normalizeRequestedPaymentMethod($payload['requested_payment_method'] ?? null);
+            if ($requestedPaymentMethod === null) {
+                throw new BusinessRuleException('Choisissez un moyen de paiement valide.');
+            }
+
             $totalAmount = is_numeric($availability['boat_price_full_day'] ?? null)
                 ? number_format((float) $availability['boat_price_full_day'], 2, '.', '')
                 : null;
@@ -330,48 +336,52 @@ class ReservationService
             'bank_instructions' => trim((string) ($settings['payment_bank_instructions'] ?? '')),
             'sumup_url' => '',
             'sumup_label' => '',
+            'sumup_missing' => false,
         ];
 
         if ($method === Reservation::PAYMENT_METHOD_SUMUP_LINK) {
-            $sumup = $this->matchingSumupLink($settings, $amount);
+            $sumup = $this->matchingSumupLink($amount);
             $summary['sumup_url'] = $sumup['url'];
             $summary['sumup_label'] = $sumup['label'];
+            $summary['sumup_missing'] = $sumup['url'] === '';
+
+            if ($summary['sumup_missing']) {
+                logger('error', 'Missing active SumUp payment link for reservation amount', [
+                    'reference' => $summary['reference'],
+                    'amount' => $amount,
+                    'currency' => $currency,
+                ]);
+            }
         }
 
         return $summary;
     }
 
-    private function matchingSumupLink(array $settings, ?float $amount): array
+    private function matchingSumupLink(?float $amount): array
     {
-        $links = [];
-
-        foreach (['300', '420'] as $key) {
-            $isActive = (string) ($settings['payment_sumup_' . $key . '_active'] ?? '1') === '1';
-            $url = trim((string) ($settings['payment_sumup_' . $key . '_url'] ?? ''));
-            if (!$isActive || $url === '') {
-                continue;
-            }
-
-            $links[] = [
-                'amount' => is_numeric($settings['payment_sumup_' . $key . '_amount'] ?? null) ? (float) $settings['payment_sumup_' . $key . '_amount'] : (float) $key,
-                'label' => trim((string) ($settings['payment_sumup_' . $key . '_label'] ?? ($key . ' €'))),
-                'url' => $url,
-            ];
-        }
-
-        if ($links === []) {
+        if ($amount === null) {
             return ['label' => '', 'url' => ''];
         }
 
-        if ($amount !== null) {
-            foreach ($links as $link) {
-                if (abs((float) $link['amount'] - $amount) < 0.01) {
-                    return $link;
-                }
-            }
+        try {
+            $link = $this->sumupLinkRepository->findActiveByAmount($amount);
+        } catch (\Throwable $e) {
+            logger('error', 'SumUp payment link lookup failed', [
+                'amount' => $amount,
+                'error' => $e->getMessage(),
+            ]);
+
+            return ['label' => '', 'url' => ''];
         }
 
-        return $links[0];
+        if (!$link) {
+            return ['label' => '', 'url' => ''];
+        }
+
+        return [
+            'label' => trim((string) ($link['label'] ?? '')),
+            'url' => trim((string) ($link['url'] ?? '')),
+        ];
     }
 
     private function paymentMethodLabel(?string $method): string

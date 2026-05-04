@@ -6,6 +6,7 @@ $mainLinks = [
     '/admin/availabilities' => 'Calendrier',
     '/admin/boats' => 'Bateaux',
     '/admin/clients' => 'Clients',
+    '/admin/sumup-links' => 'Liens SumUp',
     '/admin/settings' => 'Paramètres',
 ];
 $maintenanceLinks = [

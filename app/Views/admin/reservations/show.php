@@ -90,7 +90,10 @@
     <p class="admin-card-subtitle">Le paiement reste manuel. La réservation ne devient confirmée qu’après action admin.</p>
 
     <?php if (($reservation['requested_payment_method'] ?? '') === 'sumup_link'): ?>
-        <p class="admin-cell-meta">Lien SumUp : <?php if (!empty($paymentSummary['sumup_url'])): ?><a href="<?= e((string) $paymentSummary['sumup_url']); ?>" target="_blank" rel="noopener"><?= e((string) ($paymentSummary['sumup_label'] ?: $paymentSummary['sumup_url'])); ?></a><?php else: ?>non configuré<?php endif; ?></p>
+        <p class="admin-cell-meta">Lien SumUp : <?php if (!empty($paymentSummary['sumup_url'])): ?><a href="<?= e((string) $paymentSummary['sumup_url']); ?>" target="_blank" rel="noopener"><?= e((string) ($paymentSummary['sumup_label'] ?: $paymentSummary['sumup_url'])); ?></a><?php else: ?>Lien de paiement en préparation, l’équipe vous le transmettra rapidement.<?php endif; ?></p>
+        <?php if (!empty($paymentSummary['sumup_missing'])): ?>
+            <p class="admin-readonly-note">Aucun lien SumUp actif ne correspond au montant <?= e((string) ($paymentSummary['amount_label'] ?? '')); ?>. Ajoutez ou activez le lien correspondant dans “Liens SumUp”.</p>
+        <?php endif; ?>
     <?php else: ?>
         <p class="admin-cell-meta">Titulaire : <?= e((string) ($paymentSummary['bank_account_holder'] ?? 'Non configuré')); ?></p>
         <p class="admin-cell-meta">IBAN/RIB : <?= e((string) ($paymentSummary['bank_iban'] ?? 'Non configuré')); ?></p>

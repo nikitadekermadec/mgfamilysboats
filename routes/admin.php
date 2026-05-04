@@ -10,6 +10,7 @@ use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EmailController;
 use App\Controllers\Admin\ReservationController;
 use App\Controllers\Admin\SettingController;
+use App\Controllers\Admin\SumupLinkController;
 use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 
@@ -36,6 +37,12 @@ $router->get('/admin/clients/{id}', [ClientController::class, 'show'], $adminMid
 
 $router->get('/admin/emails', [EmailController::class, 'index'], $adminMiddleware);
 $router->post('/admin/emails/{id}/resend', [EmailController::class, 'resend'], $adminWriteMiddleware);
+
+$router->get('/admin/sumup-links', [SumupLinkController::class, 'index'], $adminMiddleware);
+$router->post('/admin/sumup-links', [SumupLinkController::class, 'store'], $adminWriteMiddleware);
+$router->get('/admin/sumup-links/{id}/edit', [SumupLinkController::class, 'edit'], $adminMiddleware);
+$router->post('/admin/sumup-links/{id}/update', [SumupLinkController::class, 'update'], $adminWriteMiddleware);
+$router->post('/admin/sumup-links/{id}/delete', [SumupLinkController::class, 'delete'], $adminWriteMiddleware);
 
 $router->get('/admin/boats', [BoatController::class, 'index'], $adminMiddleware);
 $router->get('/admin/boats/create', [BoatController::class, 'create'], $adminMiddleware);

@@ -190,6 +190,19 @@ CREATE TABLE IF NOT EXISTS settings (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS sumup_links (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    label VARCHAR(150) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL DEFAULT NULL,
+    KEY idx_sumup_links_amount (amount),
+    KEY idx_sumup_links_active (is_active),
+    KEY idx_sumup_links_amount_active (amount, is_active)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS email_logs (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     event_type ENUM(
@@ -255,15 +268,7 @@ VALUES
 ('payment_bank_iban', '', 'string', 'payment', 0),
 ('payment_bank_bic', '', 'string', 'payment', 0),
 ('payment_bank_account_holder', '', 'string', 'payment', 0),
-('payment_bank_instructions', 'Merci d’indiquer votre référence de réservation dans le libellé du virement.', 'text', 'payment', 0),
-('payment_sumup_300_amount', '300', 'string', 'payment', 0),
-('payment_sumup_300_label', '300 € journée classique', 'string', 'payment', 0),
-('payment_sumup_300_url', '', 'string', 'payment', 0),
-('payment_sumup_300_active', '1', 'bool', 'payment', 0),
-('payment_sumup_420_amount', '420', 'string', 'payment', 0),
-('payment_sumup_420_label', '420 € autre tarif', 'string', 'payment', 0),
-('payment_sumup_420_url', '', 'string', 'payment', 0),
-('payment_sumup_420_active', '1', 'bool', 'payment', 0)
+('payment_bank_instructions', 'Merci d’indiquer votre référence de réservation dans le libellé du virement.', 'text', 'payment', 0)
 ON DUPLICATE KEY UPDATE
 setting_value = VALUES(setting_value),
 updated_at = CURRENT_TIMESTAMP;
