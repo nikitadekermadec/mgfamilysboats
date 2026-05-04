@@ -46,6 +46,7 @@ $router->post('/admin/boats/{id}/delete', [BoatController::class, 'delete'], $ad
 
 $router->get('/admin/availabilities', [AvailabilityController::class, 'index'], $adminMiddleware);
 $router->post('/admin/availabilities', [AvailabilityController::class, 'store'], $adminWriteMiddleware);
+$router->post('/admin/availabilities/priority-block', [AvailabilityController::class, 'priorityBlock'], $adminWriteMiddleware);
 $router->post('/admin/availabilities/{id}/update', [AvailabilityController::class, 'update'], $adminWriteMiddleware);
 $router->post('/admin/availabilities/{id}/delete', [AvailabilityController::class, 'delete'], $adminWriteMiddleware);
 

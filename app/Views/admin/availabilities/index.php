@@ -238,6 +238,50 @@ $csrfToken = csrf_token();
         font-weight: 700;
     }
 
+    .admin-priority-block-panel {
+        display: none;
+        padding: 1rem;
+        border: 1px solid #fca5a5;
+        border-radius: 0.95rem;
+        background: #fef2f2;
+        color: #7f1d1d;
+    }
+
+    .admin-priority-block-panel.is-visible {
+        display: grid;
+        gap: 0.9rem;
+    }
+
+    .admin-priority-block-list {
+        display: grid;
+        gap: 0.55rem;
+        max-height: 22rem;
+        overflow: auto;
+    }
+
+    .admin-priority-block-item {
+        padding: 0.75rem;
+        border: 1px solid #fecaca;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+
+    .admin-priority-block-panel textarea,
+    .admin-priority-block-panel input[type="text"] {
+        width: 100%;
+        min-height: 2.7rem;
+        padding: 0.75rem 0.85rem;
+        border-radius: 0.8rem;
+        border: 1px solid #fca5a5;
+        background: #fff;
+        color: var(--admin-text);
+    }
+
+    .admin-priority-block-panel textarea {
+        min-height: 7rem;
+        resize: vertical;
+    }
+
     .admin-day-detail-row {
         display: grid;
         grid-template-columns: 4.5rem minmax(0, 1fr);
@@ -393,6 +437,46 @@ $csrfToken = csrf_token();
         </div>
 
         <button type="submit" class="admin-btn-primary">Appliquer aux jours sélectionnés</button>
+    </form>
+
+    <form method="post" action="/admin/availabilities/priority-block" data-admin-priority-block-form class="admin-priority-block-panel" style="margin-top: 1rem;">
+        <?= csrf_field(); ?>
+        <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
+        <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
+        <input type="hidden" name="return_selected_date" value="<?= e($selectedDate); ?>">
+        <div data-admin-priority-selected-dates></div>
+        <div data-admin-priority-boat-ids></div>
+
+        <div>
+            <h3 class="admin-card-title">Blocage prioritaire avec annulation client</h3>
+            <p class="admin-card-subtitle" style="color: #7f1d1d;">Attention : cette action va bloquer un ou plusieurs bateaux déjà réservés. Les réservations client concernées seront annulées pour raison de sécurité ou d’indisponibilité. Si un paiement a déjà été effectué, un remboursement devra être prévu.</p>
+        </div>
+
+        <div class="admin-bulk-summary" data-admin-priority-summary>
+            Aucune réservation impactée détectée pour le moment.
+        </div>
+
+        <div class="admin-priority-block-list" data-admin-priority-list></div>
+
+        <label>
+            Motif du blocage
+            <input type="text" name="block_reason" data-admin-priority-block-reason placeholder="Sécurité, météo, panne, maintenance..." required>
+        </label>
+
+        <label>
+            Message client obligatoire
+            <textarea name="client_message" required>Bonjour,
+Nous sommes désolés, votre réservation doit être annulée pour des raisons de sécurité / indisponibilité du bateau.
+Si un paiement a déjà été effectué, un remboursement sera organisé.
+Merci pour votre compréhension.</textarea>
+        </label>
+
+        <label class="admin-boat-choice" style="grid-template-columns: auto minmax(0, 1fr); background: #fff;">
+            <input type="checkbox" name="priority_acknowledgement" value="1" required>
+            <span>Je comprends que cette action annule les réservations client listées et nécessite d’informer/rembourser les clients concernés si besoin.</span>
+        </label>
+
+        <button type="submit" class="admin-btn-danger">Bloquer en priorité et annuler les réservations listées</button>
     </form>
 </section>
 

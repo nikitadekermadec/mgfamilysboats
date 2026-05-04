@@ -862,6 +862,12 @@ function initAdminAvailabilityCalendars() {
     const bulkForm = document.querySelector("[data-admin-bulk-form]");
     const filterForm = document.querySelector("[data-admin-filter-form]");
     const bulkSummaryNode = document.querySelector("[data-admin-bulk-summary]");
+    const priorityBlockForm = document.querySelector("[data-admin-priority-block-form]");
+    const priorityDatesNode = document.querySelector("[data-admin-priority-selected-dates]");
+    const priorityBoatIdsNode = document.querySelector("[data-admin-priority-boat-ids]");
+    const prioritySummaryNode = document.querySelector("[data-admin-priority-summary]");
+    const priorityListNode = document.querySelector("[data-admin-priority-list]");
+    const priorityReasonInput = document.querySelector("[data-admin-priority-block-reason]");
     const returnSelectedDateInput = document.querySelector("[data-admin-return-selected-date]");
     const selectedDates = new Set();
     let dayDetails = {};
@@ -943,6 +949,23 @@ function initAdminAvailabilityCalendars() {
         return statusSelect && statusSelect.value === "blocked" ? "bloquer" : "publier";
     }
 
+    function paymentMethodLabel(method) {
+        const labels = {
+            transfer: "Virement",
+            sumup_link: "Lien SumUp",
+            cash: "Espèces",
+            other: "Autre",
+        };
+
+        return labels[String(method || "")] || "Non renseigné";
+    }
+
+    function checkedBoatIds() {
+        return Array.from(document.querySelectorAll("[data-admin-boat-checkbox]:checked")).map(function (checkbox) {
+            return String(checkbox.value || "");
+        }).filter(Boolean);
+    }
+
     function syncBlockReasonVisibility() {
         if (!statusSelect || !blockReasonField) {
             return;
@@ -969,6 +992,112 @@ function initAdminAvailabilityCalendars() {
             " entre le " + formatShortDate(dates[0]) + " et le " + formatShortDate(dates[dates.length - 1]) + ".";
     }
 
+    function findPriorityBlockReservations() {
+        const dates = selectedDatesArray();
+        const boatIds = checkedBoatIds();
+        const impactable = [];
+        const completed = [];
+        const seen = new Set();
+
+        if (!statusSelect || statusSelect.value !== "blocked") {
+            return { impactable: impactable, completed: completed };
+        }
+
+        dates.forEach(function (date) {
+            const details = Array.isArray(dayDetails[date]) ? dayDetails[date] : [];
+
+            details.forEach(function (detail) {
+                if (!detail.reservation_id || !boatIds.includes(String(detail.boat_id || ""))) {
+                    return;
+                }
+
+                const key = String(detail.reservation_id);
+                if (seen.has(key)) {
+                    return;
+                }
+                seen.add(key);
+
+                if (detail.reservation_status === "pending" || detail.reservation_status === "confirmed") {
+                    impactable.push(detail);
+                } else if (detail.reservation_status === "completed") {
+                    completed.push(detail);
+                }
+            });
+        });
+
+        return { impactable: impactable, completed: completed };
+    }
+
+    function syncPriorityBlockPanel() {
+        if (!priorityBlockForm) {
+            return;
+        }
+
+        const dates = selectedDatesArray();
+        const boatIds = checkedBoatIds();
+        const reservations = findPriorityBlockReservations();
+        const hasReservations = reservations.impactable.length > 0 || reservations.completed.length > 0;
+
+        priorityBlockForm.classList.toggle("is-visible", hasReservations);
+
+        if (priorityDatesNode) {
+            priorityDatesNode.innerHTML = "";
+            dates.forEach(function (date) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "selected_dates[]";
+                input.value = date;
+                priorityDatesNode.appendChild(input);
+            });
+        }
+
+        if (priorityBoatIdsNode) {
+            priorityBoatIdsNode.innerHTML = "";
+            boatIds.forEach(function (boatId) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "boat_ids[]";
+                input.value = boatId;
+                priorityBoatIdsNode.appendChild(input);
+            });
+        }
+
+        if (prioritySummaryNode) {
+            const participants = reservations.impactable.reduce(function (total, detail) {
+                return total + Number(detail.reservation_participants_count || 0);
+            }, 0);
+            prioritySummaryNode.textContent = reservations.impactable.length > 0
+                ? "Cette action concerne " + reservations.impactable.length + " réservation(s), " + participants + " participant(s), sur " + dates.length + " journée(s)."
+                : "Aucune réservation annulable automatiquement. Les réservations clôturées ci-dessous restent protégées.";
+        }
+
+        if (priorityListNode) {
+            const renderItem = function (detail, locked) {
+                return '<div class="admin-priority-block-item">' +
+                    '<div class="admin-cell-title">' + escapeHtml(formatDate(detail.date)) + " · " + escapeHtml(detail.boat_name) + " · " + escapeHtml(detail.client_name || "Client") + "</div>" +
+                    '<div class="admin-cell-meta">Référence : ' + escapeHtml(detail.reservation_reference || "") +
+                    ' · Participants : ' + escapeHtml(detail.reservation_participants_count || "0") +
+                    ' · Statut : ' + escapeHtml(detail.reservation_status || "") +
+                    ' · Paiement : ' + escapeHtml(paymentMethodLabel(detail.reservation_requested_payment_method)) + "</div>" +
+                    '<div class="admin-cell-meta">Email : ' + escapeHtml(detail.client_email || "Non renseigné") +
+                    ' · Téléphone : ' + escapeHtml(detail.client_phone || "Non renseigné") + "</div>" +
+                    (locked ? '<div class="admin-readonly-note" style="margin-top: 0.45rem;">Clôturée · non annulable automatiquement</div>' : "") +
+                "</div>";
+            };
+
+            priorityListNode.innerHTML = reservations.impactable.map(function (detail) {
+                return renderItem(detail, false);
+            }).join("") + reservations.completed.map(function (detail) {
+                return renderItem(detail, true);
+            }).join("");
+        }
+
+        const submitButton = priorityBlockForm.querySelector("button[type='submit']");
+        if (submitButton) {
+            submitButton.disabled = reservations.impactable.length === 0;
+        }
+    }
+
     function syncSelectedDates() {
         if (selectedDatesNode) {
             selectedDatesNode.innerHTML = "";
@@ -991,6 +1120,7 @@ function initAdminAvailabilityCalendars() {
         });
 
         syncBulkSummary();
+        syncPriorityBlockPanel();
     }
 
     function addDateRange(startDate, endDate) {
@@ -1054,7 +1184,10 @@ function initAdminAvailabilityCalendars() {
     }
 
     document.querySelectorAll("[data-admin-boat-checkbox]").forEach(function (checkbox) {
-        checkbox.addEventListener("change", syncBulkSummary);
+        checkbox.addEventListener("change", function () {
+            syncBulkSummary();
+            syncPriorityBlockPanel();
+        });
     });
 
     function renderDayDetails(date) {
@@ -1226,14 +1359,54 @@ function initAdminAvailabilityCalendars() {
         });
     }
 
+    if (priorityBlockForm) {
+        priorityBlockForm.addEventListener("submit", function (event) {
+            const reservations = findPriorityBlockReservations();
+            const acknowledgement = priorityBlockForm.querySelector("input[name='priority_acknowledgement']");
+            const clientMessage = priorityBlockForm.querySelector("textarea[name='client_message']");
+
+            if (reservations.impactable.length === 0) {
+                event.preventDefault();
+                window.alert("Aucune réservation annulable automatiquement n’est sélectionnée.");
+                return;
+            }
+
+            if (priorityReasonInput && !priorityReasonInput.value.trim()) {
+                event.preventDefault();
+                window.alert("Indiquez le motif du blocage prioritaire.");
+                return;
+            }
+
+            if (clientMessage && !clientMessage.value.trim()) {
+                event.preventDefault();
+                window.alert("Le message client est obligatoire.");
+                return;
+            }
+
+            if (acknowledgement && !acknowledgement.checked) {
+                event.preventDefault();
+                window.alert("Confirmez explicitement que vous comprenez l’impact client.");
+                return;
+            }
+
+            const message = "Action dangereuse : confirmer le blocage prioritaire ?\n\n" +
+                "Cette action annule " + reservations.impactable.length + " réservation(s) client et bloque les journées correspondantes.";
+            if (!window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    }
+
     syncSelectedDates();
     syncBlockReasonVisibility();
     syncBulkSummary();
+    syncPriorityBlockPanel();
 
     if (statusSelect) {
         statusSelect.addEventListener("change", function () {
             syncBlockReasonVisibility();
             syncBulkSummary();
+            syncPriorityBlockPanel();
         });
     }
 
@@ -1316,7 +1489,7 @@ function initAdminReservationsPage() {
         let actions = openAction;
 
         if (reservation.status === "pending") {
-            actions += '<form method="post" action="/admin/reservations/' + id + '/confirm" onsubmit="return confirm(\'Confirmer cette réservation ? Le système revérifiera la disponibilité et enverra un email client.\');">' + csrfInput + '<button class="admin-btn-primary" type="submit">Confirmer</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/confirm" onsubmit="return confirm(\'Confirmer cette réservation ? Paiement demandé : ' + escapeHtml(reservation.payment) + '. Le système revérifiera la disponibilité et enverra un email client.\');">' + csrfInput + '<button class="admin-btn-primary" type="submit">Confirmer</button></form>';
             actions += '<form method="post" action="/admin/reservations/' + id + '/reject" onsubmit="return confirm(\'Refuser cette demande ? La journée sera libérée et un email client sera envoyé.\');">' + csrfInput + '<input type="text" name="note" required placeholder="Message envoyé au client"><button class="admin-btn-danger" type="submit">Refuser</button></form>';
             actions += '<form method="post" action="/admin/reservations/' + id + '/cancel" onsubmit="return confirm(\'Annuler cette réservation ? La journée sera libérée et un email client sera envoyé.\');">' + csrfInput + '<input type="text" name="note" required placeholder="Message envoyé au client"><button class="admin-btn-secondary" type="submit">Annuler</button></form>';
         } else if (reservation.status === "confirmed") {

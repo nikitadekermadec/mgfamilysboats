@@ -66,8 +66,12 @@ SELECT
     r.id AS reservation_id,
     r.reference AS reservation_reference,
     r.status AS reservation_status,
+    r.participants_count AS reservation_participants_count,
+    r.requested_payment_method AS reservation_requested_payment_method,
     c.first_name AS client_first_name,
-    c.last_name AS client_last_name
+    c.last_name AS client_last_name,
+    c.email AS client_email,
+    c.phone AS client_phone
 FROM availabilities a
 INNER JOIN boats b ON b.id = a.boat_id
 LEFT JOIN boat_images bi ON bi.id = (

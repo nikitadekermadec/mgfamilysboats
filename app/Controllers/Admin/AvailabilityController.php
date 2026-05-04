@@ -121,6 +121,10 @@ class AvailabilityController extends Controller
                 (int) Session::get('admin.id')
             );
             Session::flash('success', $this->bulkSummaryMessage($summary));
+
+            if ((int) ($summary['protected_reserved'] ?? 0) > 0) {
+                Session::flash('warning', 'Certaines journées réservées ont été protégées. Pour bloquer malgré une réservation client, utilisez le blocage prioritaire avec confirmation explicite.');
+            }
         } catch (BusinessRuleException $e) {
             Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
@@ -296,6 +300,10 @@ class AvailabilityController extends Controller
                 'reservation_reference' => $row['reservation_reference'] ?? null,
                 'reservation_id' => $row['reservation_id'] ?? null,
                 'reservation_status' => $row['reservation_status'] ?? null,
+                'reservation_participants_count' => $row['reservation_participants_count'] ?? null,
+                'reservation_requested_payment_method' => $row['reservation_requested_payment_method'] ?? null,
+                'client_email' => $row['client_email'] ?? null,
+                'client_phone' => $row['client_phone'] ?? null,
                 'client_name' => $clientName,
             ];
         }
@@ -345,6 +353,44 @@ class AvailabilityController extends Controller
         $this->redirect($this->calendarRedirectUrl($input));
     }
 
+    public function priorityBlock(): void
+    {
+        $input = [
+            'selected_dates' => $this->request->post('selected_dates', []),
+            'boat_ids' => $this->request->post('boat_ids', []),
+            'block_reason' => $this->request->post('block_reason'),
+            'client_message' => $this->request->post('client_message'),
+            'priority_acknowledgement' => $this->request->post('priority_acknowledgement'),
+            'return_month' => $this->request->post('return_month'),
+            'return_boat_id' => $this->request->post('return_boat_id'),
+            'return_selected_date' => $this->request->post('return_selected_date'),
+        ];
+
+        try {
+            $summary = (new AvailabilityService())->priorityBlockSelectedDayAvailabilities(
+                is_array($input['selected_dates']) ? $input['selected_dates'] : [],
+                is_array($input['boat_ids']) ? $input['boat_ids'] : [],
+                (string) ($input['block_reason'] ?? ''),
+                (string) ($input['client_message'] ?? ''),
+                (string) ($input['priority_acknowledgement'] ?? '') === '1',
+                (int) Session::get('admin.id')
+            );
+
+            Session::flash('success', $this->priorityBlockSummaryMessage($summary));
+
+            if ((int) ($summary['email_failed'] ?? 0) > 0) {
+                Session::flash('warning', 'Le blocage et l’annulation ont bien été enregistrés, mais l’email client n’a pas pu être envoyé pour ' . (int) $summary['email_failed'] . ' réservation(s).');
+            }
+        } catch (BusinessRuleException $e) {
+            Session::flash('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            logger('error', 'Admin priority availability block failed', ['error' => $e->getMessage()]);
+            Session::flash('error', 'Blocage prioritaire impossible.');
+        }
+
+        $this->redirect($this->calendarRedirectUrl($input));
+    }
+
     public function delete(string $id): void
     {
         $input = [
@@ -386,6 +432,25 @@ class AvailabilityController extends Controller
 
         if (!empty($summary['errors']) && is_array($summary['errors'])) {
             $parts[] = count($summary['errors']) . ' erreur(s).';
+        }
+
+        return implode(' ', $parts);
+    }
+
+    private function priorityBlockSummaryMessage(array $summary): string
+    {
+        $parts = [
+            (int) ($summary['updated_blocked'] ?? 0) . ' journée(s) bloquée(s).',
+            (int) ($summary['created_blocked'] ?? 0) . ' journée(s) bloquée(s) créée(s).',
+            (int) ($summary['cancelled_reservations'] ?? 0) . ' réservation(s) client annulée(s).',
+        ];
+
+        if ((int) ($summary['skipped_completed'] ?? 0) > 0) {
+            $parts[] = (int) $summary['skipped_completed'] . ' réservation(s) clôturée(s) non modifiée(s).';
+        }
+
+        if ((int) ($summary['skipped_inactive_boats'] ?? 0) > 0) {
+            $parts[] = (int) $summary['skipped_inactive_boats'] . ' bateau(x) masqué(s) ou en maintenance ignoré(s).';
         }
 
         return implode(' ', $parts);

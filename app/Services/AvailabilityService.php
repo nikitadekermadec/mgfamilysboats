@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Session;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Availability;
+use App\Models\Reservation;
 use App\Repositories\AvailabilityRepository;
 use App\Repositories\BoatRepository;
 use App\Repositories\ReservationRepository;
+use App\Repositories\ReservationStatusHistoryRepository;
 use DateInterval;
 use DateTimeImmutable;
 
@@ -23,6 +26,8 @@ class AvailabilityService
         private readonly AvailabilityRepository $availabilityRepository = new AvailabilityRepository(),
         private readonly ReservationRepository $reservationRepository = new ReservationRepository(),
         private readonly BoatRepository $boatRepository = new BoatRepository(),
+        private readonly ReservationStatusHistoryRepository $historyRepository = new ReservationStatusHistoryRepository(),
+        private readonly EmailService $emailService = new EmailService(),
     ) {
     }
 
@@ -202,6 +207,179 @@ class AvailabilityService
         }
 
         return $this->createDayAvailabilitiesForDates($normalizedDates, $boatIds, $status, $blockReason, $adminId);
+    }
+
+    public function priorityBlockSelectedDayAvailabilities(
+        array $dates,
+        array $boatIds,
+        string $blockReason,
+        string $clientMessage,
+        bool $acknowledged,
+        int $adminId
+    ): array {
+        $normalizedDates = $this->normalizeSelectedDates($dates);
+        $boatIds = $this->normalizeBoatIds($boatIds);
+        $blockReason = trim($blockReason);
+        $clientMessage = trim($clientMessage);
+
+        if ($normalizedDates === []) {
+            throw new BusinessRuleException('Sélectionnez au moins un jour dans le calendrier.');
+        }
+
+        if (count($normalizedDates) > 90) {
+            throw new BusinessRuleException('La sélection ne doit pas dépasser 90 jours.');
+        }
+
+        if ($boatIds === []) {
+            throw new BusinessRuleException('Sélectionnez au moins un bateau.');
+        }
+
+        if ($blockReason === '') {
+            throw new BusinessRuleException('Indiquez le motif du blocage prioritaire.');
+        }
+
+        if ($clientMessage === '') {
+            throw new BusinessRuleException('Le message client est obligatoire.');
+        }
+
+        if (!$acknowledged) {
+            throw new BusinessRuleException('Confirmez explicitement l’annulation des réservations client impactées.');
+        }
+
+        $boats = $this->boatRepository->findByIds($boatIds);
+        $boatsById = [];
+        foreach ($boats as $boat) {
+            $boatsById[(int) $boat['id']] = $boat;
+        }
+
+        $summary = [
+            'created_blocked' => 0,
+            'updated_blocked' => 0,
+            'cancelled_reservations' => 0,
+            'skipped_inactive_boats' => 0,
+            'skipped_completed' => 0,
+            'already_inactive_reservations' => 0,
+            'total_attempted' => 0,
+            'email_expected' => 0,
+            'email_failed' => 0,
+            'impacted_reservations' => [],
+            'completed_reservations' => [],
+        ];
+        $emailQueue = [];
+        $timestamp = date('Y-m-d H:i:s');
+
+        $db = Database::connection();
+        $db->beginTransaction();
+
+        try {
+            foreach ($normalizedDates as $date) {
+                foreach ($boatIds as $boatId) {
+                    $summary['total_attempted']++;
+                    $boat = $boatsById[$boatId] ?? null;
+
+                    if (!$boat || (string) ($boat['status'] ?? '') !== 'active') {
+                        $summary['skipped_inactive_boats']++;
+                        continue;
+                    }
+
+                    $availabilities = $this->availabilityRepository->findByBoatAndDateForUpdate($boatId, $date);
+                    $availability = $availabilities[0] ?? null;
+
+                    if (!$availability) {
+                        $this->availabilityRepository->insert([
+                            'boat_id' => $boatId,
+                            'date' => $date,
+                            'start_time' => self::DAY_START_TIME,
+                            'end_time' => self::DAY_END_TIME,
+                            'slot_type' => self::DAY_SLOT_TYPE,
+                            'status' => Availability::STATUS_BLOCKED,
+                            'block_reason' => $blockReason,
+                            'created_by_admin_id' => $adminId,
+                            'created_at' => $timestamp,
+                            'updated_at' => $timestamp,
+                        ]);
+                        $summary['created_blocked']++;
+                        continue;
+                    }
+
+                    $availabilityId = (int) $availability['id'];
+                    $reservations = $this->reservationRepository->findByAvailabilityIdForUpdate($availabilityId);
+                    $hasCompleted = false;
+
+                    foreach ($reservations as $reservation) {
+                        $reservationStatus = (string) ($reservation['status'] ?? '');
+
+                        if ($reservationStatus === Reservation::STATUS_COMPLETED) {
+                            $hasCompleted = true;
+                            $summary['skipped_completed']++;
+                            $summary['completed_reservations'][] = $this->formatImpactedReservation($reservation);
+                            continue;
+                        }
+
+                        if (!in_array($reservationStatus, [Reservation::STATUS_PENDING, Reservation::STATUS_CONFIRMED], true)) {
+                            $summary['already_inactive_reservations']++;
+                            continue;
+                        }
+
+                        $this->reservationRepository->updateById((int) $reservation['id'], [
+                            'status' => Reservation::STATUS_CANCELLED,
+                            'cancelled_at' => $timestamp,
+                            'decision_reason' => $clientMessage,
+                            'updated_at' => $timestamp,
+                        ]);
+
+                        $this->historyRepository->createEntry(
+                            (int) $reservation['id'],
+                            $reservationStatus,
+                            Reservation::STATUS_CANCELLED,
+                            $adminId > 0 ? $adminId : (int) Session::get('admin.id'),
+                            'Blocage prioritaire : ' . $blockReason . "\n\nMessage client prévu/envoyé : " . $clientMessage
+                        );
+
+                        $emailQueue[] = array_merge($reservation, [
+                            'status' => Reservation::STATUS_CANCELLED,
+                            'decision_reason' => $clientMessage,
+                            'cancelled_at' => $timestamp,
+                        ]);
+                        $summary['cancelled_reservations']++;
+                        $summary['impacted_reservations'][] = $this->formatImpactedReservation($reservation);
+                    }
+
+                    if ($hasCompleted) {
+                        continue;
+                    }
+
+                    $this->availabilityRepository->updateById($availabilityId, [
+                        'status' => Availability::STATUS_BLOCKED,
+                        'block_reason' => $blockReason,
+                        'updated_at' => $timestamp,
+                    ]);
+                    $summary['updated_blocked']++;
+                }
+            }
+
+            if ($summary['cancelled_reservations'] === 0 && $summary['skipped_completed'] > 0) {
+                throw new BusinessRuleException('La sélection ne contient que des réservations clôturées non annulables automatiquement.');
+            }
+
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+
+            throw $e;
+        }
+
+        foreach ($emailQueue as $reservation) {
+            $summary['email_expected']++;
+            $sent = $this->emailService->sendReservationStatusUpdate('reservation_cancelled', $reservation);
+            if (!$sent) {
+                $summary['email_failed']++;
+            }
+        }
+
+        return $summary;
     }
 
     public function buildCalendarPayload(int $boatId, string $dateFrom, string $dateTo, ?string $today = null): array
@@ -527,6 +705,24 @@ class AvailabilityService
 
             throw $e;
         }
+    }
+
+    private function formatImpactedReservation(array $reservation): array
+    {
+        $clientName = trim((string) ($reservation['first_name'] ?? '') . ' ' . (string) ($reservation['last_name'] ?? ''));
+
+        return [
+            'id' => (int) ($reservation['id'] ?? 0),
+            'date' => (string) ($reservation['slot_date'] ?? ''),
+            'boat' => (string) ($reservation['boat_name'] ?? ''),
+            'client' => $clientName,
+            'reference' => (string) ($reservation['reference'] ?? ''),
+            'participants' => (int) ($reservation['participants_count'] ?? 0),
+            'status' => (string) ($reservation['status'] ?? ''),
+            'payment_method' => (string) ($reservation['requested_payment_method'] ?? ''),
+            'email' => (string) ($reservation['email'] ?? ''),
+            'phone' => (string) ($reservation['phone'] ?? ''),
+        ];
     }
 
     private function normalizeSelectedDates(array $dates): array
