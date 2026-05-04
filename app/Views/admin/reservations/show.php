@@ -2,6 +2,35 @@
 
 <?php $reservationStatus = (string) $reservation['status']; ?>
 <?php $fullClientName = trim((string) $reservation['first_name'] . ' ' . $reservation['last_name']); ?>
+<?php $actionSummary = 'Client : ' . $fullClientName . ' · Bateau : ' . (string) $reservation['boat_name'] . ' · Date : ' . (string) $reservation['slot_date'] . ' · Participants : ' . (string) $reservation['participants_count'] . ' · Statut actuel : ' . $reservationStatus; ?>
+
+<style>
+    .admin-reservation-action-grid {
+        display: grid;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .admin-reservation-action-card {
+        display: grid;
+        gap: 0.75rem;
+        padding: 1rem;
+        border: 1px solid var(--admin-border);
+        border-radius: 0.95rem;
+        background: var(--admin-surface-soft);
+    }
+
+    .admin-reservation-action-card textarea {
+        width: 100%;
+        min-height: 6rem;
+        padding: 0.8rem 0.9rem;
+        border-radius: 0.85rem;
+        border: 1px solid var(--admin-border-strong);
+        background: #fff;
+        color: var(--admin-text);
+        resize: vertical;
+    }
+</style>
 
 <section class="admin-page-header">
     <div>
@@ -46,28 +75,57 @@
     <p class="admin-card-subtitle">Seules les transitions autorisées par le moteur de réservation sont proposées ici. Une réservation déjà clôturée, refusée ou annulée devient en lecture seule.</p>
 
     <?php if ($reservationStatus === 'pending' || $reservationStatus === 'confirmed'): ?>
-        <div class="admin-action-row" style="margin-top: 1rem;">
+        <div class="admin-reservation-action-grid">
             <?php if ($reservationStatus === 'pending'): ?>
-                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/confirm">
+                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/confirm" class="admin-reservation-action-card" onsubmit="return confirm('Confirmer cette réservation client ? Le système vérifiera une dernière fois la journée et enverra un email client.');">
                     <?= csrf_field(); ?>
-                    <button class="admin-btn-primary" type="submit">Confirmer la réservation</button>
+                    <div>
+                        <h3 class="admin-card-title">Confirmer la réservation</h3>
+                        <p class="admin-card-subtitle">Vous allez confirmer la réservation de <?= e($fullClientName); ?> pour <?= e((string) $reservation['participants_count']); ?> participant<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?>, le <?= e((string) $reservation['slot_date']); ?>, bateau <?= e((string) $reservation['boat_name']); ?>, journée <?= e((string) $reservation['start_time']); ?> -> <?= e((string) $reservation['end_time']); ?>.</p>
+                        <p class="admin-cell-meta">Avant validation, le système revérifie le bateau, la date, la disponibilité liée et les conflits actifs. Un email de confirmation sera envoyé au client.</p>
+                    </div>
+                    <button class="admin-btn-primary" type="submit">Confirmer et envoyer l’email client</button>
                 </form>
-                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/reject">
+
+                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/reject" class="admin-reservation-action-card" onsubmit="return confirm('Refuser cette demande ? La journée sera libérée et un email client sera envoyé avec votre message.');">
                     <?= csrf_field(); ?>
-                    <button class="admin-btn-danger" type="submit">Refuser la réservation</button>
+                    <div>
+                        <h3 class="admin-card-title">Refuser la demande</h3>
+                        <p class="admin-card-subtitle"><?= e($actionSummary); ?></p>
+                        <p class="admin-cell-meta">Après validation : la demande passera en refusée, la journée liée sera libérée si elle était bloquée par cette demande, et un email client sera envoyé.</p>
+                    </div>
+                    <label>
+                        Message envoyé au client
+                        <textarea name="note" required placeholder="Bonjour, nous sommes désolés, votre réservation du <?= e((string) $reservation['slot_date']); ?> ne peut pas être confirmée car ..."></textarea>
+                    </label>
+                    <button class="admin-btn-danger" type="submit">Refuser et envoyer le message</button>
                 </form>
             <?php endif; ?>
 
             <?php if ($reservationStatus === 'confirmed'): ?>
-                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/complete">
+                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/complete" class="admin-reservation-action-card" onsubmit="return confirm('Clôturer cette journée ? Aucun email client automatique n’est prévu pour cette action.');">
                     <?= csrf_field(); ?>
+                    <div>
+                        <h3 class="admin-card-title">Clôturer la journée</h3>
+                        <p class="admin-card-subtitle"><?= e($actionSummary); ?></p>
+                        <p class="admin-cell-meta">Après validation : la réservation passera en clôturée. Aucun email client automatique n’est prévu pour cette action.</p>
+                    </div>
                     <button class="admin-btn-link" type="submit">Clôturer la journée</button>
                 </form>
             <?php endif; ?>
 
-            <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/cancel">
+            <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/cancel" class="admin-reservation-action-card" onsubmit="return confirm('Annuler cette réservation ? La journée sera libérée et un email client sera envoyé avec votre message.');">
                 <?= csrf_field(); ?>
-                <button class="admin-btn-secondary" type="submit">Annuler la réservation</button>
+                <div>
+                    <h3 class="admin-card-title">Annuler la réservation</h3>
+                    <p class="admin-card-subtitle"><?= e($actionSummary); ?></p>
+                    <p class="admin-cell-meta">Après validation : la réservation passera en annulée, la journée liée sera libérée, et un email client sera envoyé.</p>
+                </div>
+                <label>
+                    Message envoyé au client
+                    <textarea name="note" required placeholder="Bonjour, nous sommes désolés, votre réservation du <?= e((string) $reservation['slot_date']); ?> doit être annulée car ..."></textarea>
+                </label>
+                <button class="admin-btn-secondary" type="submit">Annuler et envoyer le message</button>
             </form>
         </div>
     <?php else: ?>

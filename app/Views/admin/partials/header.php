@@ -365,6 +365,7 @@
     <?php require VIEW_PATH . '/admin/partials/sidebar.php'; ?>
     <main class="admin-main">
         <div class="admin-shell">
-        <?php $success = flash('success'); $error = flash('error'); ?>
+        <?php $success = flash('success'); $warning = flash('warning'); $error = flash('error'); ?>
         <?php if ($success): ?><?php $message = $success; $type = 'success'; require VIEW_PATH . '/components/alert.php'; ?><?php endif; ?>
+        <?php if ($warning): ?><?php $message = $warning; $type = 'warning'; require VIEW_PATH . '/components/alert.php'; ?><?php endif; ?>
         <?php if ($error): ?><?php $message = $error; $type = 'error'; require VIEW_PATH . '/components/alert.php'; ?><?php endif; ?>

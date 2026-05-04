@@ -131,8 +131,14 @@ class ReservationService
 
     public function updateStatus(int $reservationId, string $newStatus, ?string $note = null): bool
     {
+        return (bool) $this->updateStatusWithOutcome($reservationId, $newStatus, $note)['success'];
+    }
+
+    public function updateStatusWithOutcome(int $reservationId, string $newStatus, ?string $note = null): array
+    {
         $connection = Database::connection();
         $emailEvent = null;
+        $emailSent = null;
 
         $connection->beginTransaction();
 
@@ -151,11 +157,13 @@ class ReservationService
                 throw new BusinessRuleException('Transition de statut non autorisée.');
             }
 
-            $availability = $this->availabilityRepository->findByIdForUpdate((int) $reservation['availability_id']);
+            $availability = $this->availabilityRepository->findByIdWithBoatForUpdate((int) $reservation['availability_id']);
 
             if (!$availability) {
                 throw new BusinessRuleException('La disponibilité liée à cette réservation est introuvable.');
             }
+
+            $this->assertReservationCanTransition($reservation, $availability, $newStatus);
 
             $updateData = [
                 'status' => $newStatus,
@@ -208,11 +216,15 @@ class ReservationService
             $reservation = $this->reservationRepository->findByIdWithRelations($reservationId);
 
             if ($reservation) {
-                $this->emailService->sendReservationStatusUpdate($emailEvent, $reservation);
+                $emailSent = $this->emailService->sendReservationStatusUpdate($emailEvent, $reservation);
             }
         }
 
-        return true;
+        return [
+            'success' => true,
+            'email_expected' => $emailEvent !== null,
+            'email_sent' => $emailSent,
+        ];
     }
 
     private function generateReference(): string
@@ -252,6 +264,66 @@ class ReservationService
 
         if (!$reserved) {
             throw new BusinessRuleException("Impossible de bloquer le créneau lié à cette réservation.");
+        }
+    }
+
+    private function assertReservationCanTransition(array $reservation, array $availability, string $newStatus): void
+    {
+        $reservationId = (int) ($reservation['id'] ?? 0);
+        $reservationBoatId = (int) ($reservation['boat_id'] ?? 0);
+        $availabilityBoatId = (int) ($availability['boat_id'] ?? 0);
+        $reservationDate = (string) ($reservation['slot_date'] ?? '');
+        $availabilityDate = (string) ($availability['date'] ?? '');
+
+        if ($reservationBoatId <= 0 || $availabilityBoatId <= 0) {
+            throw new BusinessRuleException('Le bateau lié à cette réservation est introuvable.');
+        }
+
+        if ($reservationBoatId !== $availabilityBoatId) {
+            throw new BusinessRuleException('La réservation et la disponibilité ne concernent pas le même bateau.');
+        }
+
+        if ($reservationDate === '' || $reservationDate !== $availabilityDate) {
+            throw new BusinessRuleException('La date de réservation ne correspond pas à la disponibilité liée.');
+        }
+
+        if (
+            (string) ($reservation['start_time'] ?? '') !== (string) ($availability['start_time'] ?? '')
+            || (string) ($reservation['end_time'] ?? '') !== (string) ($availability['end_time'] ?? '')
+            || (string) ($availability['slot_type'] ?? '') !== 'full_day'
+        ) {
+            throw new BusinessRuleException('La réservation ne correspond pas à une journée complète cohérente.');
+        }
+
+        if ($newStatus !== Reservation::STATUS_CONFIRMED) {
+            return;
+        }
+
+        if ((string) ($availability['boat_status'] ?? '') !== 'active') {
+            throw new BusinessRuleException("Le bateau n'est pas actif côté site. Clarifiez la situation avant de confirmer le client.");
+        }
+
+        if (!in_array((string) ($availability['status'] ?? ''), [Availability::STATUS_RESERVED, Availability::STATUS_AVAILABLE], true)) {
+            throw new BusinessRuleException("La journée liée n'est pas dans un état confirmable.");
+        }
+
+        if ($reservationDate < date('Y-m-d')) {
+            throw new BusinessRuleException('Cette réservation concerne une date passée. Clarifiez la situation avant confirmation.');
+        }
+
+        $conflict = $this->reservationRepository->findActiveConflictByBoatAndDate(
+            $reservationBoatId,
+            $reservationDate,
+            $reservationId
+        );
+
+        if ($conflict) {
+            $clientName = trim((string) ($conflict['first_name'] ?? '') . ' ' . (string) ($conflict['last_name'] ?? ''));
+            throw new BusinessRuleException(
+                'Conflit détecté : une autre réservation active existe déjà pour ce bateau à cette date'
+                . ($clientName !== '' ? ' (' . $clientName . ')' : '')
+                . '.'
+            );
         }
     }
 }

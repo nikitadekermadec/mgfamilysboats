@@ -1315,12 +1315,12 @@ function initAdminReservationsPage() {
         let actions = openAction;
 
         if (reservation.status === "pending") {
-            actions += '<form method="post" action="/admin/reservations/' + id + '/confirm">' + csrfInput + '<button class="admin-btn-primary" type="submit">Confirmer</button></form>';
-            actions += '<form method="post" action="/admin/reservations/' + id + '/reject">' + csrfInput + '<button class="admin-btn-danger" type="submit">Refuser</button></form>';
-            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel">' + csrfInput + '<button class="admin-btn-secondary" type="submit">Annuler</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/confirm" onsubmit="return confirm(\'Confirmer cette réservation ? Le système revérifiera la disponibilité et enverra un email client.\');">' + csrfInput + '<button class="admin-btn-primary" type="submit">Confirmer</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/reject" onsubmit="return confirm(\'Refuser cette demande ? La journée sera libérée et un email client sera envoyé.\');">' + csrfInput + '<input type="text" name="note" required placeholder="Message envoyé au client"><button class="admin-btn-danger" type="submit">Refuser</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel" onsubmit="return confirm(\'Annuler cette réservation ? La journée sera libérée et un email client sera envoyé.\');">' + csrfInput + '<input type="text" name="note" required placeholder="Message envoyé au client"><button class="admin-btn-secondary" type="submit">Annuler</button></form>';
         } else if (reservation.status === "confirmed") {
-            actions += '<form method="post" action="/admin/reservations/' + id + '/complete">' + csrfInput + '<button class="admin-btn-secondary" type="submit">Clôturer</button></form>';
-            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel">' + csrfInput + '<button class="admin-btn-danger" type="submit">Annuler</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/complete" onsubmit="return confirm(\'Clôturer cette journée ? Aucun email client automatique n’est prévu.\');">' + csrfInput + '<button class="admin-btn-secondary" type="submit">Clôturer</button></form>';
+            actions += '<form method="post" action="/admin/reservations/' + id + '/cancel" onsubmit="return confirm(\'Annuler cette réservation ? La journée sera libérée et un email client sera envoyé.\');">' + csrfInput + '<input type="text" name="note" required placeholder="Message envoyé au client"><button class="admin-btn-danger" type="submit">Annuler</button></form>';
         }
 
         return '<div class="admin-action-row">' + actions + '</div>';

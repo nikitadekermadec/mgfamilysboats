@@ -95,11 +95,19 @@ class ReservationController extends Controller
         $note = (string) ($this->request->post('note') ?? $defaultNote);
         $returnTo = $this->safeReturnTo((string) ($this->request->post('return_to') ?? ''));
 
-        try {
-            $success = (new ReservationService())->updateStatus($reservationId, $status, $note);
+        if (in_array($status, ['rejected', 'cancelled'], true) && trim($note) === '') {
+            Session::flash('error', 'Merci de saisir le message qui sera communiqué au client.');
+            $this->redirect($returnTo !== '' ? $returnTo : '/admin/reservations/' . $reservationId);
+        }
 
-            if ($success) {
+        try {
+            $outcome = (new ReservationService())->updateStatusWithOutcome($reservationId, $status, $note);
+
+            if ((bool) ($outcome['success'] ?? false)) {
                 Session::flash('success', 'Statut de réservation mis à jour.');
+                if ((bool) ($outcome['email_expected'] ?? false) && ($outcome['email_sent'] ?? null) !== true) {
+                    Session::flash('warning', 'L’action a bien été enregistrée, mais l’email client n’a pas pu être envoyé.');
+                }
             } else {
                 Session::flash('error', 'Mise à jour impossible.');
             }

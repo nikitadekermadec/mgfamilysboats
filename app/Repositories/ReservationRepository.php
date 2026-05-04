@@ -80,4 +80,29 @@ SQL;
 
         return $stmt->fetchColumn() !== false;
     }
+
+    public function findActiveConflictByBoatAndDate(int $boatId, string $date, int $excludeReservationId): ?array
+    {
+        $sql = <<<SQL
+SELECT r.*, c.first_name, c.last_name
+FROM reservations r
+INNER JOIN clients c ON c.id = r.client_id
+WHERE r.boat_id = :boat_id
+  AND r.slot_date = :slot_date
+  AND r.status IN ('pending', 'confirmed', 'completed')
+  AND r.id <> :exclude_reservation_id
+ORDER BY r.requested_at ASC, r.id ASC
+LIMIT 1
+SQL;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            'boat_id' => $boatId,
+            'slot_date' => $date,
+            'exclude_reservation_id' => $excludeReservationId,
+        ]);
+        $row = $stmt->fetch();
+
+        return $row ?: null;
+    }
 }

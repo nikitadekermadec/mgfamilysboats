@@ -246,6 +246,15 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         background: #fff;
     }
 
+    .admin-reservation-detail-row input[type="text"] {
+        min-height: 2.6rem;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.8rem;
+        border: 1px solid var(--admin-border-strong);
+        background: #fff;
+        color: var(--admin-text);
+    }
+
     .admin-reservation-filter-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -410,7 +419,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                             <td>
                                 <div class="admin-action-row">
                                     <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-link">Ouvrir</a>
-                                    <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/confirm">
+                                    <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/confirm" onsubmit="return confirm('Confirmer la réservation de <?= e($clientName($reservation)); ?> pour le <?= e((string) $reservation['slot_date']); ?> ? Le système revérifiera la disponibilité et enverra un email client.');">
                                         <?= csrf_field(); ?>
                                         <input type="hidden" name="return_to" value="<?= e($returnUrl($currentMonth, (string) $reservation['slot_date'])); ?>">
                                         <button class="admin-btn-primary" type="submit">Confirmer</button>
