@@ -56,6 +56,10 @@ SQL;
 
     public function findAdminCalendarRows(string $dateFrom, string $dateTo, ?int $boatId = null): array
     {
+        $paymentMethodSelect = $this->hasColumn('requested_payment_method', 'reservations')
+            ? 'r.requested_payment_method AS reservation_requested_payment_method,'
+            : 'NULL AS reservation_requested_payment_method,';
+
         $sql = <<<SQL
 SELECT
     a.*,
@@ -67,7 +71,7 @@ SELECT
     r.reference AS reservation_reference,
     r.status AS reservation_status,
     r.participants_count AS reservation_participants_count,
-    r.requested_payment_method AS reservation_requested_payment_method,
+    {$paymentMethodSelect}
     c.first_name AS client_first_name,
     c.last_name AS client_last_name,
     c.email AS client_email,

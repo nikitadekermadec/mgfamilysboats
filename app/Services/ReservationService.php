@@ -69,7 +69,8 @@ class ReservationService
             $reference = $this->generateReference();
             $timestamp = date('Y-m-d H:i:s');
 
-            $reservationId = $this->reservationRepository->insert([
+            $requestedPaymentMethod = $this->normalizeRequestedPaymentMethod($payload['requested_payment_method'] ?? null);
+            $reservationData = [
                 'reference' => $reference,
                 'client_id' => $clientId,
                 'boat_id' => (int) $availability['boat_id'],
@@ -84,7 +85,13 @@ class ReservationService
                 'requested_at' => $timestamp,
                 'created_at' => $timestamp,
                 'updated_at' => $timestamp,
-            ]);
+            ];
+
+            if ($this->reservationRepository->hasColumn('requested_payment_method')) {
+                $reservationData['requested_payment_method'] = $requestedPaymentMethod;
+            }
+
+            $reservationId = $this->reservationRepository->insert($reservationData);
 
             $reservationEmailData = [
                 'id' => $reservationId,
@@ -94,6 +101,7 @@ class ReservationService
                 'start_time' => (string) $availability['start_time'],
                 'end_time' => (string) $availability['end_time'],
                 'participants_count' => $participantsCount,
+                'requested_payment_method' => $requestedPaymentMethod,
                 'status' => 'pending',
                 'special_requests' => (string) ($payload['special_requests'] ?? ''),
                 'requested_at' => $timestamp,
@@ -230,6 +238,13 @@ class ReservationService
     private function generateReference(): string
     {
         return 'MFB-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+    }
+
+    private function normalizeRequestedPaymentMethod(mixed $method): ?string
+    {
+        $method = trim((string) $method);
+
+        return in_array($method, ['transfer', 'sumup_link', 'cash', 'other'], true) ? $method : null;
     }
 
     private function syncAvailabilityStatus(int $availabilityId, string $currentStatus, string $newStatus): void

@@ -12,6 +12,7 @@ abstract class BaseRepository
     protected PDO $db;
     protected string $table;
     protected string $primaryKey = 'id';
+    private array $columnExistsCache = [];
 
     public function __construct()
     {
@@ -68,5 +69,35 @@ abstract class BaseRepository
         $sql = sprintf('DELETE FROM %s WHERE %s = :id', $this->table, $this->primaryKey);
         $stmt = $this->db->prepare($sql);
         return $stmt->execute(['id' => $id]);
+    }
+
+    public function hasColumn(string $column, ?string $table = null): bool
+    {
+        $tableName = $table ?? $this->table;
+
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $tableName) || !preg_match('/^[a-zA-Z0-9_]+$/', $column)) {
+            return false;
+        }
+
+        $cacheKey = $tableName . '.' . $column;
+
+        if (array_key_exists($cacheKey, $this->columnExistsCache)) {
+            return $this->columnExistsCache[$cacheKey];
+        }
+
+        try {
+            $stmt = $this->db->prepare(sprintf('SHOW COLUMNS FROM %s LIKE :column', $tableName));
+            $stmt->execute(['column' => $column]);
+
+            return $this->columnExistsCache[$cacheKey] = $stmt->fetchColumn() !== false;
+        } catch (\Throwable $e) {
+            logger('error', 'Database column lookup failed', [
+                'table' => $tableName,
+                'column' => $column,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->columnExistsCache[$cacheKey] = false;
+        }
     }
 }
