@@ -86,8 +86,18 @@ abstract class BaseRepository
         }
 
         try {
-            $stmt = $this->db->prepare(sprintf('SHOW COLUMNS FROM %s LIKE :column', $tableName));
-            $stmt->execute(['column' => $column]);
+            $stmt = $this->db->prepare(
+                'SELECT 1
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = :table_name
+                  AND COLUMN_NAME = :column_name
+                LIMIT 1'
+            );
+            $stmt->execute([
+                'table_name' => $tableName,
+                'column_name' => $column,
+            ]);
 
             return $this->columnExistsCache[$cacheKey] = $stmt->fetchColumn() !== false;
         } catch (\Throwable $e) {
