@@ -130,7 +130,7 @@ class EmailService
     public function sendReservationRequestToClientRecipient(string $recipient, array $reservationData): bool
     {
         try {
-            $subject = 'Votre demande de reservation a bien ete recue';
+            $subject = 'Votre demande de réservation est bien reçue';
             $html = $this->renderTemplate('reservation_request_client.php', [
                 'reservation' => $reservationData,
             ]);
@@ -234,10 +234,10 @@ class EmailService
             }
 
             $subject = match ($eventType) {
-                'reservation_confirmed' => 'Votre reservation est confirmee',
-                'reservation_rejected' => 'Votre demande de reservation n\'a pas pu etre confirmee',
-                'reservation_cancelled' => 'Votre reservation a ete annulee',
-                default => 'Mise a jour de votre reservation',
+                'reservation_confirmed' => 'Votre réservation est confirmée',
+                'reservation_rejected' => 'Votre demande de réservation n’a pas pu être confirmée',
+                'reservation_cancelled' => 'Votre réservation a été annulée',
+                default => 'Mise à jour de votre réservation',
             };
 
             $html = $this->renderTemplate('reservation_status_client.php', [

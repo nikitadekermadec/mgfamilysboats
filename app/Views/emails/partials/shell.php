@@ -5,7 +5,7 @@ $companyEmail = (string) site_setting('company_email', config('front.contact.ema
 $companyPhone = (string) site_setting('company_phone', config('front.contact.phone', '+590 690 00 00 00'));
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
 $departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
-$businessHours = (string) site_setting('business_hours', config('front.contact.hours', 'Tous les jours, de 9h à 18h'));
+$sailingHours = str_replace(' - ', ' – ', (string) config('front.offer.full_day_hours', '09h30 - 16h00'));
 $emailTitle = (string) ($emailTitle ?? $brandName);
 $emailHeadline = (string) ($emailHeadline ?? $emailTitle);
 $emailIntro = trim((string) ($emailIntro ?? ''));
@@ -32,11 +32,11 @@ $emailBodyHtml = (string) ($emailBodyHtml ?? '');
         </div>
 
         <div style="padding:20px 28px; background:#f7fbfe; border-top:1px solid #dbeaf4; font-size:14px; color:#426076; line-height:1.7;">
-            <p style="margin:0 0 8px;"><strong><?= e($brandName); ?></strong> · <?= e($brandTagline); ?></p>
+            <p style="margin:0 0 8px;"><strong>MG FAMILY’S BOATS</strong> · <?= e($brandTagline); ?></p>
             <p style="margin:0 0 8px;">Départ : <?= e($departurePort); ?></p>
             <p style="margin:0 0 8px;">Contact : <?= e($companyEmail); ?> · <?= e($companyPhone); ?></p>
             <p style="margin:0 0 8px;">WhatsApp : <?= e($companyWhatsapp); ?></p>
-            <p style="margin:0;">Horaires : <?= e($businessHours); ?></p>
+            <p style="margin:0;">Horaires : <?= e($sailingHours); ?></p>
         </div>
     </div>
 </body>

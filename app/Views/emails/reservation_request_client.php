@@ -10,21 +10,39 @@ $specialRequests = trim((string) ($reservation['special_requests'] ?? ''));
 $payment = is_array($reservation['payment'] ?? null) ? $reservation['payment'] : [];
 $paymentMethod = (string) ($payment['method'] ?? '');
 
-$emailTitle = 'Demande de reservation recue';
-$emailHeadline = 'Demande de reservation bien recue';
+$formatDate = static function (string $date): string {
+    try {
+        $dateObject = new DateTimeImmutable($date);
+        return $dateObject->format('d/m/Y');
+    } catch (Throwable) {
+        return $date;
+    }
+};
+
+$formatTime = static function (string $time): string {
+    $time = substr($time, 0, 5);
+    return $time !== '' ? str_replace(':', 'h', $time) : '';
+};
+
+$displayDate = $formatDate($slotDate);
+$displayStartTime = $formatTime($startTime);
+$displayEndTime = $formatTime($endTime);
+
+$emailTitle = 'Votre demande de réservation est bien reçue';
+$emailHeadline = 'Votre demande de réservation est bien reçue';
 $emailIntro = $clientName !== ''
-    ? 'Merci ' . $clientName . ', votre demande a bien ete enregistrée.'
-    : 'Votre demande a bien ete enregistrée.';
+    ? 'Merci ' . $clientName . ', nous avons bien reçu votre demande pour une sortie avec MG FAMILY’S BOATS.'
+    : 'Nous avons bien reçu votre demande pour une sortie avec MG FAMILY’S BOATS.';
 
 ob_start();
 ?>
-<p style="margin:0 0 16px; line-height:1.7;">Votre demande de réservation a bien été enregistrée. Elle est actuellement en attente de paiement.</p>
+<p style="margin:0 0 16px; line-height:1.7;">Merci pour votre confiance. Votre demande est bien enregistrée et actuellement en attente de paiement. Notre équipe la suivra avec attention pour vous accompagner jusqu’à la confirmation finale.</p>
 
 <div style="padding:20px; border-radius:14px; background:#f7fbfe; border:1px solid #dbeaf4;">
-    <p style="margin:0 0 10px;"><strong>Reference :</strong> <?= e($reference); ?></p>
+    <p style="margin:0 0 10px;"><strong>Référence :</strong> <?= e($reference); ?></p>
     <p style="margin:0 0 10px;"><strong>Bateau :</strong> <?= e($boatName); ?></p>
-    <p style="margin:0 0 10px;"><strong>Date :</strong> <?= e($slotDate); ?></p>
-    <p style="margin:0 0 10px;"><strong>Horaire :</strong> <?= e($startTime); ?> - <?= e($endTime); ?></p>
+    <p style="margin:0 0 10px;"><strong>Date :</strong> <?= e($displayDate); ?></p>
+    <p style="margin:0 0 10px;"><strong>Horaire :</strong> <?= e($displayStartTime); ?> – <?= e($displayEndTime); ?></p>
     <p style="margin:0 0 10px;"><strong>Participants :</strong> <?= e((string) $participants); ?></p>
     <p style="margin:0;"><strong>Montant :</strong> <?= e((string) ($payment['amount_label'] ?? 'Montant à confirmer')); ?></p>
 </div>
@@ -55,7 +73,13 @@ ob_start();
     </div>
 <?php endif; ?>
 
-<p style="margin:20px 0 0; line-height:1.7;">Si besoin, vous pouvez nous recontacter en rappelant votre référence.</p>
+<div style="margin-top:20px; padding:18px; border-radius:14px; background:#f4fbfb; border:1px solid #cfe9ec;">
+    <p style="margin:0 0 8px;"><strong>Message de notre équipe</strong></p>
+    <p style="margin:0; line-height:1.7;">Nous avons hâte de vous accueillir prochainement au port de Saint-Louis. Dès réception du paiement, notre équipe pourra finaliser la confirmation de votre sortie.</p>
+</div>
+
+<p style="margin:20px 0 0; line-height:1.7;">Pour toute question avant votre sortie, vous pouvez simplement nous recontacter en rappelant votre référence : <?= e($reference); ?>.</p>
+<p style="margin:16px 0 0; line-height:1.7;">À très bientôt à bord,<br>L’équipe MG FAMILY’S BOATS</p>
 <?php
 $emailBodyHtml = (string) ob_get_clean();
 
