@@ -894,6 +894,18 @@ body.site-front .premium-btn:focus-visible {
         padding-left: 1rem !important;
     }
 
+    .premium-menu-label {
+        display: none !important;
+    }
+
+    .premium-menu-toggle {
+        width: 48px;
+        min-width: 48px;
+        padding: 0 !important;
+        justify-content: center;
+        overflow: hidden;
+    }
+
     .premium-hero {
         min-height: 100svh;
         padding: 5.6rem 0 2.8rem;

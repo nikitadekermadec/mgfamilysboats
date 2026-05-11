@@ -75,7 +75,7 @@ $navItems = [
                 <a href="/reservation" class="btn btn-dark rounded-pill px-4 site-contact-pill">Réserver</a>
                 <button class="navbar-toggler border-0 shadow-none p-0 premium-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavbar" aria-controls="siteNavbar" aria-expanded="false" aria-label="Ouvrir le menu">
                     <span class="premium-menu-icon"></span>
-                    <span>Menu</span>
+                    <span class="premium-menu-label">Menu</span>
                 </button>
             </div>
 
