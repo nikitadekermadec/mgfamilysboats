@@ -29,7 +29,23 @@
         padding: 1rem;
         border: 1px solid var(--admin-border);
         border-radius: 0.95rem;
-        background: var(--admin-surface-soft);
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .admin-reservation-action-card:not(.admin-reservation-action-card--danger) {
+        border-left: 6px solid var(--admin-primary);
+    }
+
+    .admin-reservation-action-card--danger {
+        border-color: #fca5a5;
+        border-left: 6px solid var(--admin-danger);
+        background: linear-gradient(180deg, #fff 0%, #fef2f2 100%);
+        box-shadow: 0 12px 28px rgba(185, 28, 28, 0.08);
+    }
+
+    .admin-reservation-action-card--danger .admin-card-title {
+        color: var(--admin-danger);
     }
 
     .admin-reservation-action-card textarea {
@@ -52,33 +68,33 @@
     <div><?php $status = $reservation['status']; $label = $reservation['status']; require VIEW_PATH . '/components/status_badge.php'; ?></div>
 </section>
 
-<section class="admin-info-grid">
-    <article class="admin-info-card">
+<section class="admin-info-grid admin-reservation-info-grid">
+    <article class="admin-info-card admin-info-card--client">
         <span class="admin-info-label">Client</span>
         <p class="admin-info-value"><?= e($fullClientName); ?></p>
         <p class="admin-info-helper"><?= e((string) $reservation['email']); ?><?php if (!empty($reservation['phone'])): ?> · <?= e((string) $reservation['phone']); ?><?php endif; ?></p>
     </article>
-    <article class="admin-info-card">
+    <article class="admin-info-card admin-info-card--boat">
         <span class="admin-info-label">Bateau</span>
         <p class="admin-info-value"><?= e((string) $reservation['boat_name']); ?></p>
         <p class="admin-info-helper">Une réservation = une journée bateau.</p>
     </article>
-    <article class="admin-info-card">
+    <article class="admin-info-card admin-info-card--date">
         <span class="admin-info-label">Journée réservée</span>
         <p class="admin-info-value"><?= e((string) $reservation['slot_date']); ?></p>
         <p class="admin-info-helper"><?= e((string) $reservation['start_time']); ?> -> <?= e((string) $reservation['end_time']); ?></p>
     </article>
-    <article class="admin-info-card">
+    <article class="admin-info-card admin-info-card--participants">
         <span class="admin-info-label">Participants</span>
         <p class="admin-info-value"><?= e((string) $reservation['participants_count']); ?> personne<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?></p>
         <p class="admin-info-helper">Le nombre reste informatif mais doit respecter la capacité du bateau.</p>
     </article>
-    <article class="admin-info-card">
+    <article class="admin-info-card admin-info-card--payment">
         <span class="admin-info-label">Paiement demandé</span>
         <p class="admin-info-value"><?= e($paymentMethodLabel); ?></p>
         <p class="admin-info-helper">Statut paiement : <?= e($paymentStatusLabel); ?></p>
     </article>
-    <article class="admin-info-card">
+    <article class="admin-info-card admin-info-card--payment">
         <span class="admin-info-label">Montant</span>
         <p class="admin-info-value"><?= e((string) ($paymentSummary['amount_label'] ?? 'Montant à confirmer')); ?></p>
         <p class="admin-info-helper">Demande envoyée : <?= e((string) ($reservation['payment_request_sent_at'] ?? 'Non')); ?> · Reçu : <?= e((string) ($reservation['payment_received_at'] ?? 'Non')); ?></p>
@@ -142,7 +158,7 @@
                     <button class="admin-btn-primary" type="submit">Confirmer et envoyer l’email client</button>
                 </form>
 
-                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/reject" class="admin-reservation-action-card" onsubmit="return confirm('Refuser cette demande ? La journée sera libérée et un email client sera envoyé avec votre message.');">
+                <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/reject" class="admin-reservation-action-card admin-reservation-action-card--danger" onsubmit="return confirm('Refuser cette demande ? La journée sera libérée et un email client sera envoyé avec votre message.');">
                     <?= csrf_field(); ?>
                     <div>
                         <h3 class="admin-card-title">Refuser la demande</h3>
@@ -169,7 +185,7 @@
                 </form>
             <?php endif; ?>
 
-            <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/cancel" class="admin-reservation-action-card" onsubmit="return confirm('Annuler cette réservation ? La journée sera libérée et un email client sera envoyé avec votre message.');">
+            <form method="post" action="/admin/reservations/<?= e((string) $reservation['id']); ?>/cancel" class="admin-reservation-action-card admin-reservation-action-card--danger" onsubmit="return confirm('Annuler cette réservation ? La journée sera libérée et un email client sera envoyé avec votre message.');">
                 <?= csrf_field(); ?>
                 <div>
                     <h3 class="admin-card-title">Annuler la réservation</h3>

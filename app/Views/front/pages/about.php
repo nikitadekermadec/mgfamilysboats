@@ -14,7 +14,7 @@ require VIEW_PATH . '/front/partials/header.php';
                 <span class="eyebrow">À propos</span>
                 <h1 class="section-title">Une location pensée comme une vraie journée de vacances.</h1>
                 <p class="hero-subtitle">Chill, familiale, rassurante et ultra lumineuse.</p>
-                <p class="section-copy">MG Family Boats est née d’une envie simple: proposer des sorties en mer élégantes et accessibles, avec une forte identité Marie-Galante, une dominante bleue et ce sentiment de blanc/écume qu’on retrouve dans les maquettes.</p>
+                <p class="section-copy">MG Family Boats est née d’une envie simple: proposer des sorties en mer élégantes et accessibles, avec une forte identité Marie-Galante, une dominante bleue et ce sentiment de blanc/écume propre aux journées sur l’eau.</p>
             </div>
 
             <div class="col-lg-7">

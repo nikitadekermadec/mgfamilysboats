@@ -5,6 +5,8 @@
 
 DELIMITER $$
 
+DROP PROCEDURE IF EXISTS add_reservation_payment_column_if_missing$$
+
 CREATE PROCEDURE add_reservation_payment_column_if_missing(
     IN p_column_name VARCHAR(64),
     IN p_column_definition TEXT
@@ -31,7 +33,12 @@ CALL add_reservation_payment_column_if_missing('payment_status', 'payment_status
 CALL add_reservation_payment_column_if_missing('payment_request_sent_at', 'payment_request_sent_at DATETIME NULL AFTER payment_status');
 CALL add_reservation_payment_column_if_missing('payment_received_at', 'payment_received_at DATETIME NULL AFTER payment_request_sent_at');
 
-DROP PROCEDURE add_reservation_payment_column_if_missing;
+DROP PROCEDURE IF EXISTS add_reservation_payment_column_if_missing;
+
+UPDATE reservations
+SET payment_status = 'pending'
+WHERE payment_status IS NULL
+   OR payment_status = '';
 
 INSERT INTO settings (setting_key, setting_value, type, group_name, is_public)
 VALUES
@@ -48,8 +55,4 @@ VALUES
 ('payment_sumup_420_url', '', 'string', 'payment', 0),
 ('payment_sumup_420_active', '1', 'bool', 'payment', 0)
 ON DUPLICATE KEY UPDATE
-setting_value = VALUES(setting_value),
-type = VALUES(type),
-group_name = VALUES(group_name),
-is_public = VALUES(is_public),
-updated_at = CURRENT_TIMESTAMP;
+setting_key = setting_key;

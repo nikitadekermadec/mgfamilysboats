@@ -151,7 +151,7 @@ CREATE TABLE IF NOT EXISTS reservations (
         ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_reservations_availability
         FOREIGN KEY (availability_id) REFERENCES availabilities(id)
-        ON DELETE RESTRICT ON UPDATE CASCADE
+        ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS contact_messages (
@@ -271,10 +271,4 @@ VALUES
 ('payment_bank_instructions', 'Merci d’indiquer votre référence de réservation dans le libellé du virement.', 'text', 'payment', 0)
 ON DUPLICATE KEY UPDATE
 setting_value = VALUES(setting_value),
-updated_at = CURRENT_TIMESTAMP;
-
--- Compte admin initial
-INSERT INTO admins (full_name, email, password_hash, role, is_active)
-VALUES ('Admin MG Family Boats', 'admin@admin.fr', '$2y$12$Pyg/qekd1Wzk4PWvWy.0lep8CEkDEy.p8SyZsn2ZiNn14gLg9G4RC', 'super_admin', 1)
-ON DUPLICATE KEY UPDATE
 updated_at = CURRENT_TIMESTAMP;

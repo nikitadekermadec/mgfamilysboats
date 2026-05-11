@@ -39,7 +39,11 @@ ob_start();
         <?php if (!empty($payment['bank_instructions'])): ?><p style="margin:0; line-height:1.7;"><?= nl2br(e((string) $payment['bank_instructions'])); ?></p><?php endif; ?>
     <?php elseif ($paymentMethod === 'sumup_link'): ?>
         <p style="margin:0 0 12px; line-height:1.7;">Pour confirmer votre réservation, merci de régler via le lien SumUp ci-dessous. Sans réception du paiement, la réservation ne pourra pas être confirmée.</p>
-        <?php if (!empty($payment['sumup_url'])): ?><p style="margin:0 0 8px;"><strong>Lien SumUp :</strong> <a href="<?= e((string) $payment['sumup_url']); ?>"><?= e((string) $payment['sumup_url']); ?></a></p><?php endif; ?>
+        <?php if (!empty($payment['sumup_url'])): ?>
+            <p style="margin:0 0 8px;"><strong>Lien SumUp :</strong> <a href="<?= e((string) $payment['sumup_url']); ?>"><?= e((string) $payment['sumup_url']); ?></a></p>
+        <?php else: ?>
+            <p style="margin:0 0 8px;">Lien de paiement en préparation, l’équipe vous le transmettra rapidement.</p>
+        <?php endif; ?>
         <p style="margin:0;"><strong>Référence réservation :</strong> <?= e($reference); ?></p>
     <?php endif; ?>
 </div>

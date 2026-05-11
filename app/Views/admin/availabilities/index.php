@@ -76,12 +76,14 @@ $csrfToken = csrf_token();
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: 0.45rem;
+        max-width: 100%;
     }
 
     .admin-calendar-toolbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 1rem;
         margin: 1rem 0;
     }
@@ -108,6 +110,7 @@ $csrfToken = csrf_token();
         background: #fff;
         color: var(--admin-text);
         text-align: left;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
 
     .admin-calendar-day.is-outside {
@@ -117,11 +120,17 @@ $csrfToken = csrf_token();
     .admin-calendar-day.is-selected {
         border-color: var(--admin-primary);
         background: var(--admin-primary-soft);
-        box-shadow: inset 0 0 0 2px var(--admin-primary);
+        box-shadow: inset 0 0 0 2px var(--admin-primary), var(--admin-shadow);
     }
 
     .admin-calendar-day.is-clickable {
         cursor: pointer;
+    }
+
+    .admin-calendar-day.is-clickable:hover {
+        transform: translateY(-1px);
+        border-color: var(--admin-border-strong);
+        box-shadow: var(--admin-shadow);
     }
 
     .admin-calendar-day-number {
@@ -136,6 +145,12 @@ $csrfToken = csrf_token();
         color: var(--admin-text-soft);
         font-size: 0.82rem;
         line-height: 1.35;
+    }
+
+    .admin-calendar-day-lines span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .admin-calendar-boat-chips {
@@ -178,8 +193,8 @@ $csrfToken = csrf_token();
         margin-top: 1rem;
         padding: 1rem;
         border: 1px solid var(--admin-border);
-        border-radius: 0.9rem;
-        background: var(--admin-surface-soft);
+        border-radius: 1rem;
+        background: linear-gradient(180deg, #fff 0%, var(--admin-surface-soft) 100%);
     }
 
     .admin-boat-choice-list {
@@ -195,8 +210,9 @@ $csrfToken = csrf_token();
         gap: 0.75rem;
         padding: 0.75rem 0.85rem;
         border: 1px solid var(--admin-border);
-        border-radius: 0.75rem;
-        background: var(--admin-surface-soft);
+        border-radius: 0.9rem;
+        background: #fff;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.035);
     }
 
     .admin-boat-choice input {
@@ -232,8 +248,8 @@ $csrfToken = csrf_token();
     .admin-bulk-summary {
         padding: 0.85rem 1rem;
         border: 1px solid var(--admin-border);
-        border-radius: 0.75rem;
-        background: var(--admin-surface-soft);
+        border-radius: 0.95rem;
+        background: linear-gradient(180deg, #fff 0%, var(--admin-primary-soft) 100%);
         color: var(--admin-text);
         font-weight: 700;
     }
@@ -242,9 +258,11 @@ $csrfToken = csrf_token();
         display: none;
         padding: 1rem;
         border: 1px solid #fca5a5;
+        border-left: 6px solid var(--admin-danger);
         border-radius: 0.95rem;
-        background: #fef2f2;
+        background: linear-gradient(180deg, #fff 0%, #fef2f2 100%);
         color: #7f1d1d;
+        box-shadow: 0 14px 32px rgba(185, 28, 28, 0.1);
     }
 
     .admin-priority-block-panel.is-visible {
@@ -285,9 +303,12 @@ $csrfToken = csrf_token();
     .admin-day-detail-row {
         display: grid;
         grid-template-columns: 4.5rem minmax(0, 1fr);
-        gap: 0.45rem;
-        padding: 0.85rem 0;
-        border-bottom: 1px solid var(--admin-border);
+        gap: 0.75rem;
+        padding: 0.85rem;
+        border: 1px solid var(--admin-border);
+        border-radius: 0.95rem;
+        background: #fff;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
     }
 
     .admin-day-detail-content {
@@ -304,12 +325,45 @@ $csrfToken = csrf_token();
 
     @media (max-width: 760px) {
         .admin-calendar-grid {
+            grid-template-columns: repeat(7, minmax(4.25rem, 1fr));
             gap: 0.28rem;
+            overflow-x: auto;
+            padding-bottom: 0.25rem;
+            scrollbar-width: thin;
+            scrollbar-color: var(--admin-border-strong) transparent;
+        }
+
+        .admin-calendar-toolbar {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .admin-calendar-actions {
+            gap: 0.45rem;
+        }
+
+        .admin-calendar-actions > * {
+            flex: 1 1 auto;
         }
 
         .admin-calendar-day {
             min-height: 5.4rem;
             padding: 0.45rem;
+            border-radius: 0.65rem;
+        }
+
+        .admin-calendar-weekday {
+            font-size: 0.68rem;
+        }
+
+        .admin-calendar-day-lines {
+            font-size: 0.68rem;
+            line-height: 1.25;
+        }
+
+        .admin-calendar-boat-chip {
+            max-width: 3.7rem;
+            padding-inline: 0.3rem;
         }
 
         .admin-boat-choice {
@@ -330,7 +384,7 @@ $csrfToken = csrf_token();
 <section class="admin-page-header">
     <div>
         <h1 class="admin-page-title">Calendrier</h1>
-        <p class="admin-page-subtitle">Gérez les journées ouvertes, bloquées ou réservées pour chaque bateau. Une disponibilité correspond toujours à une journée complète de 09:00 à 16:00.</p>
+        <p class="admin-page-subtitle">Gérez les journées ouvertes, bloquées ou réservées pour chaque bateau. Une disponibilité correspond toujours à une journée complète de 09:30 à 16:00.</p>
     </div>
 </section>
 

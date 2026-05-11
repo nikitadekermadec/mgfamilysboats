@@ -17,21 +17,22 @@ $formatAmount = static fn (mixed $amount): string => is_numeric($amount)
 
 <section class="admin-card" style="margin-bottom: 1rem;">
     <h2 class="admin-card-title"><?= $editLink ? 'Modifier un lien SumUp' : 'Ajouter un lien SumUp'; ?></h2>
+    <p class="admin-card-subtitle">Un lien actif est utilisé automatiquement quand son montant correspond au prix journée du bateau réservé.</p>
     <form method="post" action="<?= e($formAction); ?>" class="admin-form-grid">
         <?= csrf_field(); ?>
-        <label>
+        <label class="admin-form-label">
             Libellé
             <input type="text" name="label" required value="<?= e(old('label', (string) ($editLink['label'] ?? ''))); ?>" placeholder="300 € journée classique">
         </label>
-        <label>
+        <label class="admin-form-label">
             Montant
             <input type="number" step="0.01" min="0.01" name="amount" required value="<?= e(old('amount', (string) ($editLink['amount'] ?? ''))); ?>" placeholder="300">
         </label>
-        <label>
+        <label class="admin-form-label">
             URL SumUp
             <input type="url" name="url" required value="<?= e(old('url', (string) ($editLink['url'] ?? ''))); ?>" placeholder="https://pay.sumup.com/...">
         </label>
-        <label style="display: flex; align-items: center; gap: 0.5rem;">
+        <label class="admin-form-label" style="display: flex; align-items: center; gap: 0.5rem;">
             <input type="checkbox" name="is_active" value="1" <?= old('is_active', (string) ($editLink['is_active'] ?? '1')) === '1' ? 'checked' : ''; ?>>
             Actif
         </label>

@@ -16,6 +16,13 @@ use App\Repositories\SumupLinkRepository;
 
 class ReservationService
 {
+    private const PAYMENT_TRACKING_COLUMNS = [
+        'requested_payment_method',
+        'payment_status',
+        'payment_request_sent_at',
+        'payment_received_at',
+    ];
+
     public function __construct(
         private readonly ReservationRepository $reservationRepository = new ReservationRepository(),
         private readonly ReservationStatusHistoryRepository $historyRepository = new ReservationStatusHistoryRepository(),
@@ -299,9 +306,7 @@ class ReservationService
             throw new BusinessRuleException('Statut de paiement invalide.');
         }
 
-        if (!$this->reservationRepository->hasColumn('payment_status')) {
-            throw new BusinessRuleException('Le suivi de paiement n’est pas encore disponible en base. Appliquez la migration paiement V1.');
-        }
+        $this->assertPaymentTrackingAvailable();
 
         $reservation = $this->reservationRepository->findById($reservationId);
         if (!$reservation) {
@@ -314,6 +319,15 @@ class ReservationService
         ]);
 
         $this->reservationRepository->updateById($reservationId, $data);
+    }
+
+    private function assertPaymentTrackingAvailable(): void
+    {
+        foreach (self::PAYMENT_TRACKING_COLUMNS as $column) {
+            if (!$this->reservationRepository->hasColumn($column)) {
+                throw new BusinessRuleException('Le suivi de paiement n’est pas encore disponible en base. Appliquez la migration paiement V1.');
+            }
+        }
     }
 
     private function paymentSummary(array $reservation): array

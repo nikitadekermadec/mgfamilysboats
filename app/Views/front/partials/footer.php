@@ -6,24 +6,32 @@ $companyPhone = (string) site_setting('company_phone', config('front.contact.pho
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
 $departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
 $businessHours = (string) site_setting('business_hours', config('front.contact.hours', 'Tous les jours, de 9h à 18h'));
+$instagramUrl = trim((string) site_setting('instagram_url', config('front.social.instagram_url', '')));
 $phoneHref = preg_replace('/[^+\d]/', '', $companyPhone) ?: $companyPhone;
 $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
 $appJsPath = public_path('assets/js/app.js');
 $appJsVersion = is_file($appJsPath) ? (string) filemtime($appJsPath) : (string) time();
+$frontPremiumJsPath = public_path('assets/js/front-premium.js');
+$frontPremiumJsVersion = is_file($frontPremiumJsPath) ? (string) filemtime($frontPremiumJsPath) : (string) time();
+$hasMarineAmbient = (bool) ($marineAmbient ?? false);
+$marineAmbientJsPath = public_path('assets/js/marine-ambient.js');
+$marineAmbientJsVersion = is_file($marineAmbientJsPath) ? (string) filemtime($marineAmbientJsPath) : (string) time();
 ?>
 </main>
 
-<footer class="site-footer">
+<footer id="contact" class="site-footer premium-footer">
     <div class="container">
-        <div class="footer-cta sea-card">
+        <div class="footer-cta sea-card premium-footer-cta" data-reveal>
             <div class="row align-items-center g-4">
                 <div class="col-lg-7">
                     <span class="eyebrow">Prêt à embarquer ?</span>
-                    <h2 class="section-title mb-3">Réservez votre parenthèse turquoise à Marie-Galante.</h2>
-                    <p class="section-copy mb-4">Une balade douce, des bateaux faciles à prendre en main et une ambiance plage premium pour toute la famille.</p>
+                    <h2 class="section-title mb-3">Réservez votre journée ponton à Saint-Louis.</h2>
+                    <p class="section-copy mb-4">Un bateau sans permis, une prise en main rassurante et une expérience premium accessible pour votre équipage.</p>
                     <div class="d-flex flex-wrap gap-3">
                         <a href="/reservation" class="btn btn-dark btn-lg rounded-pill px-4">Réserver maintenant</a>
-                        <a href="/contact" class="btn btn-outline-dark btn-lg rounded-pill px-4">Poser une question</a>
+                        <?php if ($whatsappHref !== ''): ?>
+                            <a href="https://wa.me/<?= e($whatsappHref); ?>" class="btn btn-outline-dark btn-lg rounded-pill px-4" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="col-lg-5">
@@ -34,12 +42,19 @@ $appJsVersion = is_file($appJsPath) ? (string) filemtime($appJsPath) : (string) 
             </div>
         </div>
 
-        <div class="row g-4 footer-grid">
+        <div class="row g-4 footer-grid premium-footer-grid">
             <div class="col-lg-5">
                 <a class="site-brand site-brand-footer" href="/" aria-label="<?= e($brandName); ?>">
                     <img class="site-brand-logo" src="<?= e($brandLogo); ?>" alt="<?= e($brandName); ?>">
                 </a>
-                <p class="footer-copy"><?= e((string) config('front.brand.description', 'Une expérience simple, familiale et lumineuse pour explorer la côte de Marie-Galante.')); ?></p>
+                <p class="footer-copy">Location de bateau ponton sans permis à Saint-Louis de Marie-Galante. Jusqu’à 9 personnes, briefing sécurité inclus.</p>
+                <p class="footer-copy footer-offer-copy">Barbecue, glacière, sono et tapis flottant inclus dans la journée.</p>
+                <?php if ($instagramUrl !== ''): ?>
+                    <a class="footer-social-link" href="<?= e($instagramUrl); ?>" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-instagram"></i>
+                        Suivez-nous sur Instagram
+                    </a>
+                <?php endif; ?>
             </div>
 
             <div class="col-6 col-lg-2">
@@ -57,6 +72,9 @@ $appJsVersion = is_file($appJsPath) ? (string) filemtime($appJsPath) : (string) 
                     <li><a href="mailto:<?= e($companyEmail); ?>"><?= e($companyEmail); ?></a></li>
                     <li><a href="tel:<?= e($phoneHref); ?>"><?= e($companyPhone); ?></a></li>
                     <li><a href="https://wa.me/<?= e($whatsappHref); ?>" target="_blank" rel="noreferrer">WhatsApp</a></li>
+                    <?php if ($instagramUrl !== ''): ?>
+                        <li><a href="<?= e($instagramUrl); ?>" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
 
@@ -80,5 +98,18 @@ $appJsVersion = is_file($appJsPath) ? (string) filemtime($appJsPath) : (string) 
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(asset('js/app.js') . '?v=' . $appJsVersion); ?>"></script>
+<script src="<?= e(asset('js/front-premium.js') . '?v=' . $frontPremiumJsVersion); ?>" defer></script>
+<?php if ($hasMarineAmbient): ?>
+    <script src="<?= e(asset('js/marine-ambient.js') . '?v=' . $marineAmbientJsVersion); ?>" defer></script>
+<?php endif; ?>
+<div class="mobile-sticky-cta" aria-label="Actions rapides">
+    <a href="/reservation" class="mobile-sticky-cta__primary">Réserver</a>
+    <?php if ($whatsappHref !== ''): ?>
+        <a href="https://wa.me/<?= e($whatsappHref); ?>" class="mobile-sticky-cta__secondary" target="_blank" rel="noopener noreferrer">
+            <i class="bi bi-whatsapp"></i>
+            WhatsApp
+        </a>
+    <?php endif; ?>
+</div>
 </body>
 </html>

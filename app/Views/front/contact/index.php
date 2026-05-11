@@ -5,6 +5,7 @@ $companyPhone = (string) site_setting('company_phone', config('front.contact.pho
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
 $departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
 $businessHours = (string) site_setting('business_hours', config('front.contact.hours', 'Tous les jours, de 9h à 18h'));
+$instagramUrl = trim((string) site_setting('instagram_url', config('front.social.instagram_url', '')));
 $phoneHref = preg_replace('/[^+\d]/', '', $companyPhone) ?: $companyPhone;
 $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
 require VIEW_PATH . '/front/partials/header.php';
@@ -78,6 +79,16 @@ require VIEW_PATH . '/front/partials/header.php';
                                 <span class="contact-detail"><?= e($businessHours); ?></span>
                             </div>
                         </div>
+
+                        <?php if ($instagramUrl !== ''): ?>
+                            <div class="contact-tile">
+                                <span class="icon-bubble icon-bubble-sm"><i class="bi bi-instagram"></i></span>
+                                <div>
+                                    <strong>Instagram</strong>
+                                    <a href="<?= e($instagramUrl); ?>" target="_blank" rel="noopener noreferrer">Suivez-nous sur Instagram</a>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

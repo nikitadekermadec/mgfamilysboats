@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         slotDateInput.value = "";
         availabilityInput.value = "";
-        startTimeInput.value = "09:00";
+        startTimeInput.value = "09:30";
         endTimeInput.value = "16:00";
         syncParticipantsCapacity();
     }
@@ -285,7 +285,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!state.selectedDate) {
             slotsTitleNode.textContent = "Choisissez une date";
-            slotsSummaryNode.textContent = "Choisissez une journée disponible pour afficher les bateaux libres de 09:00 à 16:00.";
+            slotsSummaryNode.textContent = "Choisissez une journée disponible pour afficher les bateaux libres de 09:30 à 16:00.";
             boatsListNode.innerHTML = '<div class="reservation-slot-empty">Les bateaux disponibles apparaîtront ici après le choix d’une date.</div>';
             selectionLabelNode.textContent = "Aucune journée choisie";
             selectionDetailNode.textContent = "Le bouton d’envoi s’active dès qu’une date et un bateau sont sélectionnés.";
@@ -316,7 +316,7 @@ document.addEventListener("DOMContentLoaded", function () {
             slotsSummaryNode.textContent = state.prefillMessage || "Chargement des bateaux disponibles pour cette date.";
             boatsListNode.innerHTML = '<div class="reservation-slot-empty">' + escapeHtml(state.prefillMessage || "Chargement des bateaux disponibles...") + "</div>";
             selectionLabelNode.textContent = formatDayLabel(state.selectedDate);
-            selectionDetailNode.textContent = "La journée complète reste fixée de 09:00 à 16:00.";
+            selectionDetailNode.textContent = "La journée complète reste fixée de 09:30 à 16:00.";
             syncSubmitState();
             return;
         }
@@ -330,7 +330,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         slotsSummaryNode.textContent = state.prefillStatus === "success"
             ? "Bateau et date sélectionnés depuis la fiche bateau."
-            : "Bateaux disponibles pour une sortie journée de 09:00 à 16:00.";
+            : "Bateaux disponibles pour une sortie journée de 09:30 à 16:00.";
         boatsListNode.innerHTML = "";
 
         if (state.availableBoats.length === 0) {
@@ -354,7 +354,7 @@ document.addEventListener("DOMContentLoaded", function () {
             button.dataset.boatId = String(boat.id);
             button.dataset.availabilityId = String(boat.availability_id);
             button.dataset.capacity = String(boat.capacity);
-            button.dataset.slotStart = boat.start_time || "09:00";
+            button.dataset.slotStart = boat.start_time || "09:30";
             button.dataset.slotEnd = boat.end_time || "16:00";
             button.setAttribute("role", "option");
             button.setAttribute("aria-selected", isSelected ? "true" : "false");
@@ -367,7 +367,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     '<span class="reservation-slot__time">' + escapeHtml(boat.name) + "</span>" +
                     '<span class="reservation-slot__meta">' +
                         '<span class="reservation-slot__status">Disponible</span>' +
-                        '<span class="reservation-slot__capacity">' + Number(boat.capacity) + " pers. · " + escapeHtml(boat.start_time || "09:00") + " à " + escapeHtml(boat.end_time || "16:00") + "</span>" +
+                        '<span class="reservation-slot__capacity">' + Number(boat.capacity) + " pers. · " + escapeHtml(boat.start_time || "09:30") + " à " + escapeHtml(boat.end_time || "16:00") + "</span>" +
                     "</span>" +
                     (boat.short_description ? '<span class="reservation-boat-option__description">' + escapeHtml(boat.short_description) + "</span>" : "") +
                 "</span>";
@@ -424,11 +424,11 @@ document.addEventListener("DOMContentLoaded", function () {
         boatInput.value = state.selectedBoatId;
         availabilityInput.value = state.selectedAvailabilityId;
         slotDateInput.value = state.selectedDate;
-        startTimeInput.value = boat.start_time || "09:00";
+        startTimeInput.value = boat.start_time || "09:30";
         endTimeInput.value = boat.end_time || "16:00";
         syncParticipantsCapacity();
         selectionLabelNode.textContent = formatDayLabel(state.selectedDate) + " · " + boat.name;
-        selectionDetailNode.textContent = "Journée complète de " + (boat.start_time || "09:00") + " à " + (boat.end_time || "16:00") + ". Capacité : " + boat.capacity + " personne" + (Number(boat.capacity) > 1 ? "s." : ".");
+        selectionDetailNode.textContent = "Journée complète de " + (boat.start_time || "09:30") + " à " + (boat.end_time || "16:00") + ". Capacité : " + boat.capacity + " personne" + (Number(boat.capacity) > 1 ? "s." : ".");
         syncSubmitState();
     }
 

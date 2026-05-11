@@ -18,7 +18,7 @@ use DateTimeImmutable;
 
 class AvailabilityService
 {
-    private const DAY_START_TIME = '09:00:00';
+    private const DAY_START_TIME = '09:30:00';
     private const DAY_END_TIME = '16:00:00';
     private const DAY_SLOT_TYPE = 'full_day';
 
@@ -440,6 +440,11 @@ class AvailabilityService
     public function getAvailableBoatsForDate(string $date): array
     {
         return $this->availabilityRepository->findAvailableBoatsByDate($date);
+    }
+
+    public function getUpcomingPublicAvailabilities(int $limit = 6): array
+    {
+        return $this->availabilityRepository->findUpcomingPublicAvailabilities(date('Y-m-d'), $limit);
     }
 
     public function findAvailableSelection(int $boatId, string $date): ?array

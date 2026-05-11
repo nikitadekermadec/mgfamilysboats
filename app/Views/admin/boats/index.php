@@ -71,7 +71,7 @@ $statusLabels = [
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e($formatPrice($boat['price_full_day'] ?? null)); ?></div>
-                            <span class="admin-cell-meta">Journée complète 09:00 - 16:00</span>
+                            <span class="admin-cell-meta">Journée complète 09:30 - 16:00</span>
                         </td>
                         <td>
                             <div class="admin-cell-title">Disponibilités : <?= e((string) ($boat['availabilities_count'] ?? 0)); ?></div>

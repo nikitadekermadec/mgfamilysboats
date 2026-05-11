@@ -2,8 +2,7 @@
 $pageDescription = 'Découvrez la flotte MG Family Boats et trouvez le bateau idéal pour votre sortie à Marie-Galante.';
 $boatPerks = (array) config('front.boat_perks', []);
 $destinations = (array) config('front.destination_gallery', []);
-$showcaseBoats = (array) config('front.showcase_boats', []);
-$fullDayHours = (string) config('front.offer.full_day_hours', '09h00 - 16h00');
+$fullDayHours = (string) config('front.offer.full_day_hours', '09h30 - 16h00');
 $formatPrice = static function (mixed $value): string {
     if (!is_numeric($value)) {
         return 'Sur demande';
@@ -23,8 +22,8 @@ require VIEW_PATH . '/front/partials/header.php';
             <div class="col-lg-5">
                 <span class="eyebrow">Nos bateaux</span>
                 <h1 class="section-title">Une flotte pensée pour profiter, pas pour stresser.</h1>
-                <p class="hero-subtitle">Bateaux faciles, ambiance premium, esprit plage.</p>
-                <p class="section-copy">On retrouve ici l’univers des maquettes: une dominante bleue, des cartes aérées, des visuels immersifs et un vrai sentiment de détente. Chaque bateau est présenté avec une lecture simple et rassurante.</p>
+                <p class="hero-subtitle">Bateaux faciles, confortables et prêts pour une journée complète.</p>
+                <p class="section-copy">Chaque bateau est présenté avec sa capacité, son tarif journée et les informations utiles pour choisir sereinement avant de réserver.</p>
                 <div class="hero-actions">
                     <a href="/reservation" class="btn btn-dark btn-lg rounded-pill px-4">Réserver</a>
                     <a href="/contact" class="btn btn-outline-dark btn-lg rounded-pill px-4">Demander conseil</a>
@@ -83,7 +82,7 @@ require VIEW_PATH . '/front/partials/header.php';
                                 </div>
                                 <h2 class="boat-title"><?= e((string) $boat['name']); ?></h2>
                                 <p class="boat-copy"><?= e((string) ($boat['short_description'] ?: 'Description à venir, pensée pour une sortie simple et familiale.')); ?></p>
-                                <p class="boat-copy">Prix journée : <?= e($formatPrice($boat['price_full_day'] ?? null)); ?> · <?= e($fullDayHours); ?></p>
+                                <p class="boat-copy boat-price-line">Prix journée : <?= e($formatPrice($boat['price_full_day'] ?? null)); ?> · <?= e($fullDayHours); ?></p>
                                 <div class="boat-actions">
                                     <a href="/boats/<?= e((string) $boat['slug']); ?>" class="btn btn-dark rounded-pill">Voir la fiche</a>
                                     <a href="/reservation?boat_id=<?= e((string) $boat['id']); ?>" class="btn btn-outline-dark rounded-pill">Réserver</a>
@@ -93,26 +92,15 @@ require VIEW_PATH . '/front/partials/header.php';
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <?php foreach ($showcaseBoats as $boat): ?>
-                    <div class="col-md-6 col-xl-4">
-                        <article class="boat-card sea-card h-100">
-                            <div class="boat-image">
-                                <img src="<?= e(asset((string) $boat['image'])); ?>" alt="<?= e((string) $boat['name']); ?>">
-                            </div>
-                            <div class="boat-body">
-                                <div class="boat-meta">
-                                    <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> pers.</span>
-                                    <span class="meta-pill"><?= e((string) $boat['label']); ?></span>
-                                </div>
-                                <h2 class="boat-title"><?= e((string) $boat['name']); ?></h2>
-                                <p class="boat-copy"><?= e((string) $boat['short_description']); ?></p>
-                                <div class="boat-actions">
-                                    <a href="/contact" class="btn btn-dark rounded-pill">Demander la dispo</a>
-                                </div>
-                            </div>
-                        </article>
+                <div class="col-12">
+                    <div class="front-empty-state sea-card">
+                        <span class="icon-bubble"><i class="bi bi-calendar2-plus"></i></span>
+                        <div>
+                            <h3>Aucun bateau disponible pour le moment.</h3>
+                            <p>Les prochaines disponibilités seront bientôt ajoutées.</p>
+                        </div>
                     </div>
-                <?php endforeach; ?>
+                </div>
             <?php endif; ?>
         </div>
     </div>
@@ -121,8 +109,8 @@ require VIEW_PATH . '/front/partials/header.php';
 <section class="section-block">
     <div class="container">
         <div class="section-heading">
-            <span class="eyebrow">Destination moodboard</span>
-            <h2 class="section-title">L’eau, la côte, le bleu: l’univers complet de la marque.</h2>
+            <span class="eyebrow">Destination Marie-Galante</span>
+            <h2 class="section-title">L’eau, la côte et les spots à découvrir.</h2>
         </div>
 
         <div class="destination-grid">

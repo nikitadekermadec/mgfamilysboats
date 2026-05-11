@@ -1,18 +1,18 @@
 <?php
-$pageDescription = 'Envoyez votre demande de réservation pour une sortie journée en bateau, de 09:00 à 16:00, à Marie-Galante.';
+$pageDescription = 'Envoyez votre demande de réservation pour une sortie journée en bateau, de 09:30 à 16:00, à Marie-Galante.';
 $reservationSteps = [
     'Choisissez une date où au moins un bateau est disponible.',
     'Sélectionnez ensuite le bateau disponible pour cette journée.',
     'Envoyez votre demande : notre équipe confirme ensuite la journée choisie.',
 ];
 $reservationNotes = array_merge(
-    ['Chaque réservation correspond à une seule journée complète, de 09:00 à 16:00.'],
+    ['Chaque réservation correspond à une seule journée complète, de 09:30 à 16:00.'],
     (array) config('front.reservation_notes', [])
 );
 $currentBoatId = (string) old('boat_id', $selectedBoatId ? (string) $selectedBoatId : '');
 $currentSlotDate = (string) old('slot_date', (string) ($selectedDate ?? ''));
 $currentAvailabilityId = (string) old('availability_id', '');
-$currentStartTime = (string) old('start_time', '09:00');
+$currentStartTime = (string) old('start_time', '09:30');
 $currentEndTime = (string) old('end_time', '16:00');
 $currentBoat = $selectedBoat;
 
@@ -26,20 +26,22 @@ if ($currentBoat === null && $currentBoatId !== '') {
 }
 
 $currentBoatMedia = $currentBoat ? boat_media($currentBoat) : [
-    'src' => asset((string) config('front.images.reservation_side', 'images/site/coracle-front.png')),
+    'src' => asset((string) config('front.images.reservation_side', 'images/site/coracle-front.webp')),
     'alt' => 'Bateau électrique à réserver',
 ];
 
 require VIEW_PATH . '/front/partials/header.php';
+$formErrors = flash('form_errors', []);
+$formErrors = is_array($formErrors) ? $formErrors : [];
 ?>
 
-<section class="page-hero">
+<section class="page-hero reservation-page-hero">
     <div class="container">
         <div class="row g-5 align-items-end">
             <div class="col-lg-5">
                 <span class="eyebrow">Réservation</span>
                 <h1 class="section-title">Réservez votre sortie journée.</h1>
-                <p class="hero-subtitle">Une date, un bateau disponible, une journée complète de 09:00 à 16:00.</p>
+                <p class="hero-subtitle">Une date, un bateau disponible, une journée complète de 09:30 à 16:00.</p>
                 <p class="section-copy">La demande reste simple : vous choisissez d’abord une date ouverte, puis le bateau disponible ce jour-là, le nombre de participants et vos informations. Nous validons ensuite manuellement pour garder une expérience fluide, claire et personnalisée.</p>
             </div>
 
@@ -52,7 +54,20 @@ require VIEW_PATH . '/front/partials/header.php';
     </div>
 </section>
 
-<section class="section-block">
+<section class="section-block section-block-tight">
+    <div class="container">
+        <div class="commercial-punch sea-card">
+            <div>
+                <span class="eyebrow">Inclus dans la journée</span>
+                <h2>Barbecue, sono, glacière et tapis flottant inclus.</h2>
+                <p>Jusqu’à 9 personnes à bord — une journée en mer à moins de 35 € par personne.</p>
+            </div>
+            <span class="commercial-punch__badge">09h30 - 16h00</span>
+        </div>
+    </div>
+</section>
+
+<section class="section-block reservation-steps-section">
     <div class="container">
         <div class="row g-4">
             <?php foreach ($reservationSteps as $index => $step): ?>
@@ -71,10 +86,21 @@ require VIEW_PATH . '/front/partials/header.php';
     <div class="container">
         <div class="row g-4">
             <div class="col-12">
-                <div class="sea-card section-shell">
+                <div class="sea-card section-shell reservation-form-card">
                     <span class="eyebrow">Votre demande</span>
                     <h2 class="section-title section-title-sm">Choisissez votre journée en mer.</h2>
-                    <p class="section-copy mb-0">Le parcours est volontairement simple : choix d’une date disponible, sélection du bateau libre ce jour-là, puis envoi de votre demande. Chaque réservation correspond à une journée complète avec des horaires fixes : <strong>09:00 -> 16:00</strong>.</p>
+                    <p class="section-copy mb-0">Le parcours est volontairement simple : choix d’une date disponible, sélection du bateau libre ce jour-là, puis envoi de votre demande. Chaque réservation correspond à une journée complète avec des horaires fixes : <strong>09:30 -> 16:00</strong>.</p>
+
+                    <?php if ($formErrors !== []): ?>
+                        <div class="reservation-errors" role="alert">
+                            <strong>Informations à vérifier</strong>
+                            <ul>
+                                <?php foreach ($formErrors as $error): ?>
+                                    <li><?= e((string) $error); ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
 
                     <form method="post" action="/reservation" class="row g-3 mt-1">
                         <?= csrf_field(); ?>
@@ -97,7 +123,7 @@ require VIEW_PATH . '/front/partials/header.php';
                                     <div>
                                         <div class="form-section-label mb-2">Disponibilités journée</div>
                                         <h3 class="reservation-picker__title">Choisissez votre date.</h3>
-                                        <p class="reservation-picker__subtitle">Une date est disponible dès qu’au moins un bateau actif est libre pour la sortie journée de 09:00 à 16:00. Les journées où tous les bateaux sont réservés ou bloqués ne sont pas sélectionnables.</p>
+                                        <p class="reservation-picker__subtitle">Une date est disponible dès qu’au moins un bateau actif est libre pour la sortie journée de 09:30 à 16:00. Les journées où tous les bateaux sont réservés ou bloqués ne sont pas sélectionnables.</p>
                                     </div>
                                     <div class="reservation-picker__legend" aria-label="Légende du calendrier">
                                         <span class="reservation-legend-pill is-available">Journée disponible</span>
@@ -167,14 +193,14 @@ require VIEW_PATH . '/front/partials/header.php';
                             <p class="section-copy mb-0" data-participants-help style="font-size: 0.95rem;">Choisissez un bateau pour ajuster la capacité maximale.</p>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6 reservation-payment-field">
                             <label class="field-label" for="requested_payment_method">Moyen de paiement demandé *</label>
                             <select id="requested_payment_method" name="requested_payment_method" required>
                                 <option value="">Choisir un moyen de paiement</option>
                                 <option value="bank_transfer" <?= old('requested_payment_method', '') === 'bank_transfer' ? 'selected' : ''; ?>>Virement bancaire</option>
                                 <option value="sumup_link" <?= old('requested_payment_method', '') === 'sumup_link' ? 'selected' : ''; ?>>Lien SumUp</option>
                             </select>
-                            <p class="section-copy mb-0" style="font-size: 0.95rem;">La réservation sera confirmée manuellement après réception du paiement.</p>
+                            <p class="section-copy mb-0" style="font-size: 0.95rem;">Aucun paiement n’est validé automatiquement : l’équipe confirme la réservation après réception.</p>
                         </div>
 
                         <div class="col-12">
@@ -222,7 +248,7 @@ require VIEW_PATH . '/front/partials/header.php';
                         </div>
 
                         <div class="col-12">
-                            <button type="submit" class="btn btn-dark btn-lg rounded-pill px-4 reservation-submit" data-reservation-submit disabled>Envoyer ma demande pour la journée</button>
+                            <button type="submit" class="btn btn-dark btn-lg rounded-pill px-4 reservation-submit" data-reservation-submit disabled>Envoyer ma demande de réservation</button>
                         </div>
                     </form>
                 </div>
@@ -240,7 +266,7 @@ require VIEW_PATH . '/front/partials/header.php';
                             <?php if ($currentBoat !== null): ?>
                                 <div class="boat-meta" style="margin: 0 0 0.85rem;">
                                     <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $currentBoat['capacity']); ?> personnes</span>
-                                    <span class="meta-pill"><i class="bi bi-clock"></i>09:00 -> 16:00</span>
+                                    <span class="meta-pill"><i class="bi bi-clock"></i>09:30 -> 16:00</span>
                                 </div>
                             <?php endif; ?>
                             <p><?= e((string) ($currentBoat['short_description'] ?? 'Après avoir choisi une date, les bateaux disponibles ce jour-là apparaissent directement dans le formulaire.')); ?></p>

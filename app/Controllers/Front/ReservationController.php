@@ -310,6 +310,14 @@ class ReservationController extends Controller
 
             $reservation = (new ReservationRepository())->findByIdWithRelations($reservationId);
             if ($reservation) {
+                if (empty($reservation['requested_payment_method'])) {
+                    $reservation['requested_payment_method'] = (string) $input['requested_payment_method'];
+                }
+
+                if (empty($reservation['payment_status'])) {
+                    $reservation['payment_status'] = 'pending';
+                }
+
                 Session::flash('reservation_success_payment', $reservationService->paymentSummaryForReservation($reservation));
             }
 

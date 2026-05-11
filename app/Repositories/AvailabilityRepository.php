@@ -157,6 +157,52 @@ SQL;
         return $stmt->fetchAll();
     }
 
+    public function findUpcomingPublicAvailabilities(string $dateFrom, int $limit = 6): array
+    {
+        $limit = max(1, min(24, $limit));
+
+        $sql = <<<SQL
+SELECT
+    a.id AS availability_id,
+    a.date,
+    a.start_time,
+    a.end_time,
+    a.status,
+    b.id AS boat_id,
+    b.name AS boat_name,
+    b.slug AS boat_slug,
+    b.capacity AS boat_capacity,
+    b.price_full_day AS boat_price_full_day,
+    bi.file_path AS cover_image,
+    bi.alt_text AS cover_alt
+FROM availabilities a
+INNER JOIN boats b ON b.id = a.boat_id
+LEFT JOIN boat_images bi ON bi.id = (
+    SELECT bi2.id
+    FROM boat_images bi2
+    WHERE bi2.boat_id = b.id
+    ORDER BY bi2.is_cover DESC, bi2.sort_order ASC, bi2.id ASC
+    LIMIT 1
+)
+WHERE a.date >= :date_from
+  AND a.status = 'available'
+  AND b.status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM reservations r
+      WHERE r.availability_id = a.id
+        AND r.status IN ('pending', 'confirmed', 'completed')
+  )
+ORDER BY a.date ASC, b.is_featured DESC, b.sort_order ASC, b.name ASC
+LIMIT {$limit}
+SQL;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['date_from' => $dateFrom]);
+
+        return $stmt->fetchAll();
+    }
+
     public function findAvailableByBoatAndDateWithBoat(int $boatId, string $date): ?array
     {
         $sql = <<<SQL

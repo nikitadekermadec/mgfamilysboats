@@ -11,6 +11,37 @@ CREATE TABLE IF NOT EXISTS sumup_links (
     KEY idx_sumup_links_amount_active (amount, is_active)
 ) ENGINE=InnoDB;
 
+DELIMITER $$
+
+DROP PROCEDURE IF EXISTS add_sumup_link_index_if_missing$$
+
+CREATE PROCEDURE add_sumup_link_index_if_missing(
+    IN p_index_name VARCHAR(64),
+    IN p_index_definition TEXT
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'sumup_links'
+          AND INDEX_NAME = p_index_name
+    ) THEN
+        SET @ddl = CONCAT('ALTER TABLE sumup_links ADD ', p_index_definition);
+        PREPARE stmt FROM @ddl;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+    END IF;
+END$$
+
+DELIMITER ;
+
+CALL add_sumup_link_index_if_missing('idx_sumup_links_amount', 'KEY idx_sumup_links_amount (amount)');
+CALL add_sumup_link_index_if_missing('idx_sumup_links_active', 'KEY idx_sumup_links_active (is_active)');
+CALL add_sumup_link_index_if_missing('idx_sumup_links_amount_active', 'KEY idx_sumup_links_amount_active (amount, is_active)');
+
+DROP PROCEDURE IF EXISTS add_sumup_link_index_if_missing;
+
 INSERT INTO sumup_links (label, amount, url, is_active, created_at, updated_at)
 SELECT
     COALESCE(NULLIF(label_setting.setting_value, ''), '300 € journée classique'),

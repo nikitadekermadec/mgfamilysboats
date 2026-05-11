@@ -26,7 +26,7 @@
     <label>
         Prix journée par bateau
         <input type="number" name="price_full_day" min="0" step="0.01" placeholder="Ex. 420" value="<?= e((string) old('price_full_day', '')); ?>">
-        <span class="admin-cell-meta">Prix affiché pour une location journée complète 09h00 - 16h00.</span>
+        <span class="admin-cell-meta">Prix affiché pour une location journée complète 09h30 - 16h00.</span>
     </label>
     <label>
         Image principale

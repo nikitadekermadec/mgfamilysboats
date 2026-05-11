@@ -37,7 +37,7 @@ $formatPrice = static function (mixed $value): string {
     return $formatted . ' €';
 };
 
-$fullDayHours = (string) config('front.offer.full_day_hours', '09h00 - 16h00');
+$fullDayHours = (string) config('front.offer.full_day_hours', '09h30 - 16h00');
 $permitLabel = (string) config('front.offer.permit_label', 'Sans permis');
 $calendarMonthStart = date('Y-m-01');
 

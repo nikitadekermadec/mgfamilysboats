@@ -33,7 +33,7 @@ $coverAlt = (string) ($coverImage['alt_text'] ?? $boat['name'] ?? 'Image bateau'
     <label>
         Prix journée par bateau
         <input type="number" name="price_full_day" min="0" step="0.01" value="<?= e((string) old('price_full_day', $boat['price_full_day'] ?? '')); ?>">
-        <span class="admin-cell-meta">Prix affiché pour une location journée complète 09h00 - 16h00.</span>
+        <span class="admin-cell-meta">Prix affiché pour une location journée complète 09h30 - 16h00.</span>
     </label>
     <div>
         <div class="admin-cell-title">Image actuelle</div>

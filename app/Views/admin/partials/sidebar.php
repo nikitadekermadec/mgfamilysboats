@@ -14,41 +14,35 @@ $maintenanceLinks = [
 ];
 ?>
 
-<aside style="background: linear-gradient(180deg, #0f172a 0%, #111827 100%); color: #fff; padding: 1.25rem; border-right: 1px solid rgba(148, 163, 184, 0.2);">
-    <div style="padding-bottom: 1rem; border-bottom: 1px solid rgba(148, 163, 184, 0.18);">
-        <h2 style="margin: 0; font-size: 1.25rem;">Admin</h2>
-        <p style="margin: 0.35rem 0 0; color: #cbd5e1; line-height: 1.5;"><?= e((string) config('app.name')); ?></p>
+<aside class="admin-sidebar">
+    <div class="admin-sidebar-brand">
+        <h2>Admin</h2>
+        <p><?= e((string) config('app.name')); ?></p>
     </div>
 
-    <nav style="display: grid; gap: 0.45rem; margin-top: 1rem;">
+    <nav class="admin-sidebar-nav" aria-label="Navigation administration">
         <?php foreach ($mainLinks as $path => $label): ?>
             <?php
             $isActive = $currentPath === $path || ($path !== '/admin' && str_starts_with($currentPath, $path . '/'));
-            $linkStyle = $isActive
-                ? 'background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.22);'
-                : 'background: transparent; color: #cbd5e1; border-color: transparent;';
             ?>
-            <a href="<?= e($path); ?>" style="display: block; padding: 0.75rem 0.9rem; border: 1px solid transparent; border-radius: 0.85rem; text-decoration: none; font-weight: 600; <?= $linkStyle; ?>">
+            <a href="<?= e($path); ?>" class="admin-sidebar-link <?= $isActive ? 'is-active' : ''; ?>">
                 <?= e($label); ?>
             </a>
         <?php endforeach; ?>
 
-        <div style="margin: 0.9rem 0 0.15rem; padding: 0 0.9rem; color: #94a3b8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">Maintenance</div>
+        <div class="admin-sidebar-section">Maintenance</div>
         <?php foreach ($maintenanceLinks as $path => $label): ?>
             <?php
             $isActive = $currentPath === $path || str_starts_with($currentPath, $path . '/');
-            $linkStyle = $isActive
-                ? 'background: rgba(255,255,255,0.10); color: #fff; border-color: rgba(255,255,255,0.18);'
-                : 'background: transparent; color: #94a3b8; border-color: transparent;';
             ?>
-            <a href="<?= e($path); ?>" style="display: block; padding: 0.7rem 0.9rem; border: 1px solid transparent; border-radius: 0.85rem; text-decoration: none; font-weight: 600; <?= $linkStyle; ?>">
+            <a href="<?= e($path); ?>" class="admin-sidebar-link is-maintenance <?= $isActive ? 'is-active' : ''; ?>">
                 <?= e($label); ?>
             </a>
         <?php endforeach; ?>
     </nav>
 
-    <form method="post" action="/admin/logout" style="margin-top: 1rem;">
+    <form method="post" action="/admin/logout" class="admin-sidebar-logout">
         <?= csrf_field(); ?>
-        <button type="submit" class="btn" style="width: 100%; min-height: 2.7rem; background: #334155; color: #fff; border-radius: 999px;">Déconnexion</button>
+        <button type="submit" class="btn">Déconnexion</button>
     </form>
 </aside>

@@ -96,6 +96,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 1rem;
         margin: 1rem 0;
     }
@@ -110,6 +111,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: 0.45rem;
+        max-width: 100%;
     }
 
     .admin-reservation-weekday {
@@ -128,10 +130,17 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         background: #f8fafc;
         color: var(--admin-text);
         text-align: left;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .admin-reservation-day.is-clickable {
         cursor: pointer;
+    }
+
+    .admin-reservation-day.is-clickable:hover {
+        transform: translateY(-1px);
+        border-color: var(--admin-border-strong);
+        box-shadow: var(--admin-shadow);
     }
 
     .admin-reservation-day.is-outside {
@@ -139,7 +148,8 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
     }
 
     .admin-reservation-day.is-selected {
-        box-shadow: inset 0 0 0 2px var(--admin-primary);
+        border-color: var(--admin-primary);
+        box-shadow: inset 0 0 0 2px var(--admin-primary), var(--admin-shadow);
     }
 
     .admin-reservation-day--pending {
@@ -174,6 +184,12 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         color: var(--admin-text-soft);
         font-size: 0.82rem;
         line-height: 1.35;
+    }
+
+    .admin-reservation-day-lines span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .admin-status-dots {
@@ -239,8 +255,8 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         margin-top: 1rem;
         padding: 1rem;
         border: 1px solid var(--admin-border);
-        border-radius: 0.9rem;
-        background: var(--admin-surface-soft);
+        border-radius: 1rem;
+        background: linear-gradient(180deg, #fff 0%, var(--admin-surface-soft) 100%);
     }
 
     .admin-reservation-detail-list {
@@ -256,8 +272,9 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         align-items: center;
         padding: 0.85rem;
         border: 1px solid var(--admin-border);
-        border-radius: 0.85rem;
+        border-radius: 0.95rem;
         background: #fff;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
     }
 
     .admin-reservation-detail-row input[type="text"] {
@@ -291,12 +308,45 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
 
     @media (max-width: 760px) {
         .admin-reservation-calendar-grid {
+            grid-template-columns: repeat(7, minmax(4.25rem, 1fr));
             gap: 0.28rem;
+            overflow-x: auto;
+            padding-bottom: 0.25rem;
+            scrollbar-width: thin;
+            scrollbar-color: var(--admin-border-strong) transparent;
+        }
+
+        .admin-reservation-calendar-toolbar {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .admin-reservation-calendar-toolbar .admin-action-row {
+            gap: 0.45rem;
+        }
+
+        .admin-reservation-calendar-toolbar .admin-action-row > * {
+            flex: 1 1 auto;
         }
 
         .admin-reservation-day {
             min-height: 5.9rem;
             padding: 0.45rem;
+            border-radius: 0.65rem;
+        }
+
+        .admin-reservation-weekday {
+            font-size: 0.68rem;
+        }
+
+        .admin-reservation-day-lines {
+            font-size: 0.68rem;
+            line-height: 1.25;
+        }
+
+        .admin-reservation-boat-chip {
+            max-width: 3.7rem;
+            padding-inline: 0.3rem;
         }
 
         .admin-reservation-detail-row {
@@ -512,7 +562,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e((string) $reservation['slot_date']); ?></div>
-                            <span class="admin-cell-meta">09:00 -> 16:00</span>
+                            <span class="admin-cell-meta">09:30 -> 16:00</span>
                         </td>
                         <td>
                             <div class="admin-cell-title"><?= e((string) $reservation['participants_count']); ?> personne<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?></div>

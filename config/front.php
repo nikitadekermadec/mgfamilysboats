@@ -16,8 +16,13 @@ return [
         'whatsapp' => '+590 690 00 00 00',
         'hours' => 'Tous les jours, de 9h à 18h',
     ],
+    'social' => [
+        'instagram_url' => env('SOCIAL_INSTAGRAM_URL', 'https://www.instagram.com/mgfamilysboats'),
+    ],
     'offer' => [
-        'full_day_hours' => '09h00 - 16h00',
+        'full_day_hours' => '09h30 - 16h00',
+        'full_crew_price' => 300,
+        'max_capacity' => 9,
         'permit_label' => 'Sans permis',
         'briefing_label' => 'Briefing inclus',
     ],
@@ -28,9 +33,13 @@ return [
         'about_hero' => 'images/site/anse-moustique.jpg',
         'contact_hero' => 'images/site/pontoon-beach.jpg',
         'reservation_hero' => 'images/site/lagoon-aerial.jpg',
-        'reservation_side' => 'images/site/coracle-front.png',
+        'reservation_side' => 'images/site/coracle-front.webp',
         'reservation_calendar' => 'images/site/reservation-calendar.webp',
         'footer_card' => 'images/site/mangrove-shore.jpeg',
+    ],
+    'seo' => [
+        'og_image' => 'images/site/saint-louis-bay.webp',
+        'theme_color' => '#0d4265',
     ],
     'experience_highlights' => [
         [
@@ -56,7 +65,7 @@ return [
     ],
     'home_story_points' => [
         'Des bateaux pensés pour les balades tranquilles, l\'apéro sur l\'eau et les souvenirs en famille.',
-        'Une ambiance plage premium mais accessible, inspirée des plus beaux lagons des Antilles.',
+        'Une sortie soignée et accessible, inspirée des plus beaux lagons des Antilles.',
         'Un accueil humain avec conseils simples sur les zones de navigation, les meilleurs spots et la météo du jour.',
     ],
     'destination_gallery' => [
@@ -87,7 +96,7 @@ return [
             'alt' => 'Bateau ponton au bord de l\'eau',
         ],
         [
-            'path' => 'images/site/coracle-front.png',
+            'path' => 'images/site/coracle-front.webp',
             'alt' => 'Bateau électrique rond sur la mer',
         ],
         [
@@ -97,29 +106,6 @@ return [
         [
             'path' => 'images/site/pontoon-interior-front.jpg',
             'alt' => 'Intérieur confortable d\'un bateau ponton',
-        ],
-    ],
-    'showcase_boats' => [
-        [
-            'name' => 'Ti Mouss',
-            'capacity' => 5,
-            'short_description' => 'Le petit bateau parfait pour une sortie sans stress entre baignade et apéro.',
-            'image' => 'images/site/coracle-front.png',
-            'label' => 'Sans permis',
-        ],
-        [
-            'name' => 'Blue Lagoon',
-            'capacity' => 7,
-            'short_description' => 'Un ponton cosy et ombragé pour naviguer tout doucement avec vue sur la côte.',
-            'image' => 'images/site/pontoon-beach.jpg',
-            'label' => 'Confort lounge',
-        ],
-        [
-            'name' => 'Lagon Libre',
-            'capacity' => 9,
-            'short_description' => 'L\'option familiale pour profiter d\'une journée complète au rythme des vacances.',
-            'image' => 'images/site/pontoon-interior-front.jpg',
-            'label' => 'Familial',
         ],
     ],
     'boat_perks' => [
@@ -175,19 +161,19 @@ return [
     ],
     'legal' => [
         'operator_name' => env('LEGAL_OPERATOR_NAME', "MG FAMILY'S BOATS"),
-        'legal_form' => env('LEGAL_LEGAL_FORM', 'À compléter'),
-        'share_capital' => env('LEGAL_SHARE_CAPITAL', 'À compléter'),
-        'head_office' => env('LEGAL_HEAD_OFFICE', 'À compléter'),
-        'rcs_city' => env('LEGAL_RCS_CITY', 'À compléter'),
-        'rcs_number' => env('LEGAL_RCS_NUMBER', 'À compléter'),
-        'siren' => env('LEGAL_SIREN', 'À compléter'),
-        'vat_number' => env('LEGAL_VAT_NUMBER', 'À compléter'),
-        'publication_director' => env('LEGAL_PUBLICATION_DIRECTOR', 'À compléter'),
+        'legal_form' => env('LEGAL_LEGAL_FORM', ''),
+        'share_capital' => env('LEGAL_SHARE_CAPITAL', ''),
+        'head_office' => env('LEGAL_HEAD_OFFICE', ''),
+        'rcs_city' => env('LEGAL_RCS_CITY', ''),
+        'rcs_number' => env('LEGAL_RCS_NUMBER', ''),
+        'siren' => env('LEGAL_SIREN', ''),
+        'vat_number' => env('LEGAL_VAT_NUMBER', ''),
+        'publication_director' => env('LEGAL_PUBLICATION_DIRECTOR', ''),
         'editorial_manager' => env('LEGAL_EDITORIAL_MANAGER', ''),
-        'host_name' => env('LEGAL_HOST_NAME', 'À compléter'),
-        'host_company' => env('LEGAL_HOST_COMPANY', 'À compléter'),
-        'host_address' => env('LEGAL_HOST_ADDRESS', 'À compléter'),
-        'host_phone' => env('LEGAL_HOST_PHONE', 'À compléter'),
+        'host_name' => env('LEGAL_HOST_NAME', ''),
+        'host_company' => env('LEGAL_HOST_COMPANY', ''),
+        'host_address' => env('LEGAL_HOST_ADDRESS', ''),
+        'host_phone' => env('LEGAL_HOST_PHONE', ''),
     ],
     'privacy' => [
         'effective_date' => env('PRIVACY_EFFECTIVE_DATE', '2026-05-01'),

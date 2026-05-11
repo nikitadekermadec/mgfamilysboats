@@ -42,6 +42,10 @@ class BoatService
             return null;
         }
 
+        if ((string) ($boat['status'] ?? '') !== 'active') {
+            return null;
+        }
+
         $boat['images'] = $this->boatImageRepository->findByBoatId((int) $boat['id']);
 
         return $boat;
