@@ -250,6 +250,17 @@ if (!function_exists('localized_url')) {
     }
 }
 
+if (!function_exists('production_url')) {
+    function production_url(string $path = ''): string
+    {
+        $configuredUrl = trim((string) config('app.production_url', 'https://mgfamilysboats.fr'));
+        $base = rtrim($configuredUrl !== '' ? $configuredUrl : 'https://mgfamilysboats.fr', '/');
+        $trimmedPath = ltrim($path, '/');
+
+        return $trimmedPath === '' ? $base . '/' : $base . '/' . $trimmedPath;
+    }
+}
+
 if (!function_exists('language_field')) {
     function language_field(): string
     {

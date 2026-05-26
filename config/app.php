@@ -7,6 +7,7 @@ return [
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', ''),
+    'production_url' => env('PRODUCTION_URL', 'https://mgfamilysboats.fr'),
     'timezone' => env('APP_TIMEZONE', 'America/Guadeloupe'),
     'csrf_token_name' => env('CSRF_TOKEN_NAME', '_csrf_token'),
     'session_name' => env('SESSION_NAME', 'mg_family_boats_session'),

@@ -7,7 +7,7 @@ $sailingHours = is_array($sailingHours ?? null) ? $sailingHours : [
 $sailingHoursLabel = trim((string) ($sailingHours['label'] ?? '09h30 - 16h00'));
 $sailingStartTime = trim((string) ($sailingHours['start_time'] ?? '09:30'));
 $sailingEndTime = trim((string) ($sailingHours['end_time'] ?? '16:00'));
-$pageDescription = t('reservation.hero.subtitle', ['hours' => $sailingHoursLabel]);
+$pageDescription = t('meta.reservation.description');
 $reservationSteps = t_array('reservation.steps');
 $reservationNotes = array_merge(
     [t('reservation.notes.first', ['hours' => $sailingHoursLabel])],

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /logout
+Disallow: /reservation/success
+Disallow: /reservation/availabilities
+Disallow: /reservation/availability-dates
+Disallow: /reservation/available-boats
+
+Sitemap: https://mgfamilysboats.fr/sitemap.xml

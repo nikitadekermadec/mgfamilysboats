@@ -1,5 +1,6 @@
 <?php
 $pageDescription = t('meta.reservation_success.description');
+$robots = 'noindex, nofollow';
 $successClient = flash('reservation_success_client', []);
 $successClient = is_array($successClient) ? $successClient : [];
 $successFirstName = trim((string) ($successClient['first_name'] ?? ''));

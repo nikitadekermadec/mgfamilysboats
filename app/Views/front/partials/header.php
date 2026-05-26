@@ -6,10 +6,9 @@ $pageDescription = (string) ($pageDescription ?? t('meta.default_description'));
 $appName = (string) config('app.name');
 $pageTitleText = (string) ($pageTitle ?? $appName);
 $documentTitle = $pageTitleText === $appName ? $appName : $pageTitleText . ' | ' . $appName;
-$configuredAppUrl = trim((string) config('app.url', ''));
+$robots = (string) ($robots ?? 'index, follow');
 $currentPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
-$canonicalUrl = $configuredAppUrl !== '' ? url($currentPath !== '' ? $currentPath : '/') : '';
-$ogImage = asset((string) config('front.seo.og_image', 'images/site/saint-louis-bay.webp'));
+$ogImage = production_url('assets/' . ltrim((string) config('front.seo.og_image', 'images/site/saint-louis-bay.webp'), '/'));
 $hasMarineAmbient = (bool) ($marineAmbient ?? false);
 $marineAmbientCssPath = public_path('assets/css/marine-ambient.css');
 $marineAmbientCssVersion = is_file($marineAmbientCssPath) ? (string) filemtime($marineAmbientCssPath) : (string) time();
@@ -20,6 +19,9 @@ $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsap
 $languages = supported_locales();
 $currentLanguage = current_locale();
 $currentLanguageInfo = locale_info($currentLanguage);
+$defaultLanguage = (string) config('i18n.default', 'fr');
+$canonicalPath = localized_path($currentPath !== '' ? $currentPath : '/', [], $currentLanguage, $currentLanguage !== $defaultLanguage);
+$canonicalUrl = production_url($canonicalPath);
 $ogLocales = ['fr' => 'fr_FR', 'en' => 'en_GB', 'es' => 'es_ES', 'ru' => 'ru_RU'];
 $navItems = [
     ['label' => t('nav.included'), 'href' => '/#included'],
@@ -34,10 +36,14 @@ $navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($documentTitle); ?></title>
     <meta name="description" content="<?= e($pageDescription); ?>">
-    <?php if ($canonicalUrl !== ''): ?>
-        <link rel="canonical" href="<?= e($canonicalUrl); ?>">
-        <meta property="og:url" content="<?= e($canonicalUrl); ?>">
-    <?php endif; ?>
+    <meta name="robots" content="<?= e($robots); ?>">
+    <link rel="canonical" href="<?= e($canonicalUrl); ?>">
+    <meta property="og:url" content="<?= e($canonicalUrl); ?>">
+    <?php foreach ($languages as $code => $language): ?>
+        <?php $alternatePath = localized_path($currentPath !== '' ? $currentPath : '/', [], (string) $code, (string) $code !== $defaultLanguage); ?>
+        <link rel="alternate" hreflang="<?= e((string) ($language['html'] ?? $code)); ?>" href="<?= e(production_url($alternatePath)); ?>">
+    <?php endforeach; ?>
+    <link rel="alternate" hreflang="x-default" href="<?= e(production_url(localized_path($currentPath !== '' ? $currentPath : '/', [], $defaultLanguage, false))); ?>">
     <meta property="og:title" content="<?= e($documentTitle); ?>">
     <meta property="og:description" content="<?= e($pageDescription); ?>">
     <meta property="og:image" content="<?= e($ogImage); ?>">
