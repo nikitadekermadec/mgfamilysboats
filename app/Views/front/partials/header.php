@@ -2,7 +2,7 @@
 $brandName = (string) site_setting('company_name', config('front.brand.name', "MG Family Boats"));
 $brandSignature = (string) config('front.brand.signature', 'Electric Lagoon Escape');
 $brandLogo = asset('images/brand/mg-family-boats-logo.png');
-$pageDescription = (string) ($pageDescription ?? config('front.brand.description', 'Location de bateaux sans permis à Marie-Galante.'));
+$pageDescription = (string) ($pageDescription ?? t('meta.default_description'));
 $appName = (string) config('app.name');
 $pageTitleText = (string) ($pageTitle ?? $appName);
 $documentTitle = $pageTitleText === $appName ? $appName : $pageTitleText . ' | ' . $appName;
@@ -17,15 +17,18 @@ $frontPremiumCssPath = public_path('assets/css/front-premium.css');
 $frontPremiumCssVersion = is_file($frontPremiumCssPath) ? (string) filemtime($frontPremiumCssPath) : (string) time();
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', ''));
 $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
+$languages = supported_locales();
+$currentLanguage = current_locale();
+$currentLanguageInfo = locale_info($currentLanguage);
+$ogLocales = ['fr' => 'fr_FR', 'en' => 'en_GB', 'es' => 'es_ES', 'ru' => 'ru_RU'];
 $navItems = [
-    ['label' => 'Expérience', 'href' => '/#experience'],
-    ['label' => 'Inclus', 'href' => '/#included'],
-    ['label' => 'Disponibilités', 'href' => '/#availability'],
-    ['label' => 'Contact', 'href' => '/#contact'],
+    ['label' => t('nav.included'), 'href' => '/#included'],
+    ['label' => t('nav.availability'), 'href' => '/#availability'],
+    ['label' => t('nav.contact'), 'href' => '/#contact'],
 ];
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= e((string) ($currentLanguageInfo['html'] ?? $currentLanguage)); ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,7 +42,7 @@ $navItems = [
     <meta property="og:description" content="<?= e($pageDescription); ?>">
     <meta property="og:image" content="<?= e($ogImage); ?>">
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="fr_FR">
+    <meta property="og:locale" content="<?= e((string) ($ogLocales[$currentLanguage] ?? 'fr_FR')); ?>">
     <link rel="icon" href="<?= e(url('favicon.ico')); ?>" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="<?= e(url('favicon-16x16.png')); ?>">
     <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('favicon-32x32.png')); ?>">
@@ -61,21 +64,41 @@ $navItems = [
 <header class="site-header" data-site-header>
     <nav class="navbar navbar-expand-lg">
         <div class="container py-3 premium-nav-shell">
-            <a class="navbar-brand site-brand" href="/" aria-label="<?= e($brandName); ?>">
+            <a class="navbar-brand site-brand" href="<?= e(localized_path('/')); ?>" aria-label="<?= e($brandName); ?>">
                 <img class="site-brand-logo" src="<?= e($brandLogo); ?>" alt="<?= e($brandName . ' - ' . $brandSignature); ?>">
             </a>
 
             <div class="d-flex align-items-center gap-2 order-lg-3">
+                <div class="dropdown site-language-dropdown">
+                    <button class="btn site-language-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= e(t('nav.language_aria')); ?>">
+                        <i class="bi bi-flag-fill" aria-hidden="true"></i>
+                        <span><?= e($languages[$currentLanguage]['short']); ?></span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end site-language-menu">
+                        <?php foreach ($languages as $code => $language): ?>
+                            <?php
+                            $languageQuery = $_GET;
+                            $languageQuery['lang'] = $code;
+                            $languageHref = localized_path($currentPath !== '' ? $currentPath : '/', $languageQuery, $code, true);
+                            ?>
+                            <li>
+                                <a class="dropdown-item <?= $currentLanguage === $code ? 'active' : ''; ?>" href="<?= e($languageHref); ?>" hreflang="<?= e($code); ?>">
+                                    <span class="site-language-flag" aria-hidden="true"><?= e($language['flag']); ?></span>
+                                    <span><?= e($language['label']); ?></span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
                 <?php if ($whatsappHref !== ''): ?>
                     <a href="https://wa.me/<?= e($whatsappHref); ?>" class="btn btn-outline-light rounded-pill px-3 site-whatsapp-pill" target="_blank" rel="noopener noreferrer">
                         <i class="bi bi-whatsapp"></i>
                         <span>WhatsApp</span>
                     </a>
                 <?php endif; ?>
-                <a href="/reservation" class="btn btn-dark rounded-pill px-4 site-contact-pill">Réserver</a>
-                <button class="navbar-toggler border-0 shadow-none p-0 premium-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavbar" aria-controls="siteNavbar" aria-expanded="false" aria-label="Ouvrir le menu">
+                <a href="<?= e(localized_path('/reservation')); ?>" class="btn btn-dark rounded-pill px-4 site-contact-pill"><?= e(t('nav.reserve')); ?></a>
+                <button class="navbar-toggler border-0 shadow-none p-0 premium-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavbar" aria-controls="siteNavbar" aria-expanded="false" aria-label="<?= e(t('nav.menu_aria')); ?>">
                     <span class="premium-menu-icon"></span>
-                    <span class="premium-menu-label">Menu</span>
                 </button>
             </div>
 
@@ -85,7 +108,7 @@ $navItems = [
                         <li class="nav-item">
                             <a
                                 class="nav-link <?= is_current_path((string) $item['href']) ? 'active' : ''; ?>"
-                                href="<?= e((string) $item['href']); ?>"
+                                href="<?= e(localized_path((string) $item['href'])); ?>"
                                 <?= is_current_path((string) $item['href']) ? 'aria-current="page"' : ''; ?>
                             >
                                 <?= e((string) $item['label']); ?>

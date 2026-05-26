@@ -6,56 +6,35 @@ namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Session;
-use App\Repositories\EmailLogRepository;
 use App\Services\EmailRetryService;
+use App\Services\MailboxService;
 
 class EmailController extends Controller
 {
     public function index(): void
     {
-        $filters = [
-            'status' => $this->normalizeFilter((string) $this->request->query('status', ''), ['pending', 'sent', 'failed']),
-            'event_type' => $this->normalizeFilter((string) $this->request->query('event_type', ''), [
-                'reservation_request_client',
-                'reservation_request_admin',
-                'reservation_confirmed',
-                'reservation_rejected',
-                'reservation_cancelled',
-                'contact_notification',
-                'contact_acknowledgement',
-                'manual',
-            ]),
-            'recipient' => trim((string) $this->request->query('recipient', '')),
-        ];
-
-        $emailLogs = [];
-        $retryService = new EmailRetryService();
-
-        try {
-            $emailLogs = (new EmailLogRepository())->findWithFilters($filters);
-        } catch (\Throwable $e) {
-            logger('error', 'Admin email logs load failed', ['error' => $e->getMessage()]);
-            Session::flash('error', 'Chargement des emails impossible.');
-        }
+        $inbox = (new MailboxService())->latestInboxMessages();
 
         $this->view('admin/emails/index', [
-            'pageTitle' => 'Diagnostic emails',
-            'emailLogs' => $emailLogs,
-            'filters' => $filters,
-            'retryService' => $retryService,
-            'statuses' => ['' => 'Tous les statuts', 'failed' => 'Échec', 'pending' => 'En attente', 'sent' => 'Envoyé'],
-            'eventTypes' => [
-                '' => 'Tous les événements',
-                'reservation_request_client' => 'Demande de réservation client',
-                'reservation_request_admin' => 'Notification admin nouvelle réservation',
-                'reservation_confirmed' => 'Réservation confirmée',
-                'reservation_rejected' => 'Réservation refusée',
-                'reservation_cancelled' => 'Réservation annulée',
-                'contact_notification' => 'Notification admin contact',
-                'contact_acknowledgement' => 'Accusé client contact',
-                'manual' => 'Manuel',
-            ],
+            'pageTitle' => 'Boîte mail',
+            'inbox' => $inbox,
         ]);
+    }
+
+    public function send(): void
+    {
+        $recipient = strtolower(trim((string) $this->request->post('recipient', '')));
+        $subject = trim((string) $this->request->post('subject', ''));
+        $message = trim((string) $this->request->post('message', ''));
+
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL) || $subject === '' || $message === '') {
+            Session::flash('error', 'Merci de saisir un destinataire valide, un sujet et un message.');
+            $this->redirect('/admin/emails');
+        }
+
+        $sent = (new \App\Services\EmailService())->sendManualMessage($recipient, $subject, $message);
+        Session::flash($sent ? 'success' : 'error', $sent ? 'Email envoyé depuis contact@mgfamilysboats.fr.' : 'Envoi impossible. Vérifiez la configuration SMTP.');
+        $this->redirect('/admin/emails');
     }
 
     public function resend(string $id): void
@@ -69,10 +48,5 @@ class EmailController extends Controller
         }
 
         $this->redirect('/admin/emails');
-    }
-
-    private function normalizeFilter(string $value, array $allowed): string
-    {
-        return in_array($value, $allowed, true) ? $value : '';
     }
 }

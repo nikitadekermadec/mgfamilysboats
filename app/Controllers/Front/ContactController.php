@@ -14,7 +14,7 @@ class ContactController extends Controller
     public function index(): void
     {
         $this->view('front/contact/index', [
-            'pageTitle' => 'Contact',
+            'pageTitle' => t('meta.contact.title'),
         ]);
     }
 
@@ -33,21 +33,21 @@ class ContactController extends Controller
 
         if (!$validation['valid']) {
             Session::putOldInput($input);
-            Session::flash('error', 'Merci de corriger les champs du formulaire de contact.');
+            Session::flash('error', t('contact.flash.invalid'));
             Session::flash('form_errors', $validation['errors']);
-            $this->redirect('/contact');
+            $this->redirect(localized_path('/contact'));
         }
 
         try {
             (new ContactService())->createMessage($input);
             Session::clearOldInput();
-            Session::flash('success', 'Message envoyé. Nous vous répondrons rapidement.');
+            Session::flash('success', t('contact.flash.success'));
         } catch (\Throwable $e) {
             logger('error', 'Contact store failed', ['error' => $e->getMessage()]);
             Session::putOldInput($input);
-            Session::flash('error', 'Impossible d\'envoyer le message pour le moment.');
+            Session::flash('error', t('contact.flash.error'));
         }
 
-        $this->redirect('/contact');
+        $this->redirect(localized_path('/contact'));
     }
 }

@@ -1,11 +1,6 @@
 <?php require VIEW_PATH . '/admin/partials/header.php'; ?>
 
 <?php
-$boatsById = [];
-foreach ($boats as $boat) {
-    $boatsById[(int) $boat['id']] = (string) $boat['name'];
-}
-
 $monthDate = $currentMonthDate instanceof DateTimeImmutable ? $currentMonthDate : new DateTimeImmutable('first day of this month');
 $monthStart = $monthDate->format('Y-m-01');
 $monthNames = [
@@ -623,81 +618,6 @@ Merci pour votre compréhension.</textarea>
         <div class="admin-card-subtitle" data-admin-day-details-body>Cliquez sur un jour du calendrier pour afficher les bateaux concernés.</div>
     </div>
 </section>
-
-<details class="admin-card">
-    <summary class="admin-card-title" style="cursor: pointer;">Détails techniques</summary>
-    <p class="admin-card-subtitle">Vue détaillée conservée pour les actions fines. Elle n’est plus l’interface principale du calendrier.</p>
-
-    <?php if (!empty($availabilities)): ?>
-        <section class="admin-table-card" style="margin-top: 1rem;">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Bateau</th>
-                        <th>Journée</th>
-                        <th>Heures</th>
-                        <th>Statut</th>
-                        <th>Gestion admin</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($availabilities as $slot): ?>
-                        <?php $isReserved = $slot['status'] === 'reserved'; ?>
-                        <?php $selectedStatus = in_array($slot['status'], ['blocked', 'unavailable'], true) ? 'blocked' : 'available'; ?>
-                        <tr>
-                            <td>
-                                <div class="admin-cell-title"><?= e($boatsById[(int) $slot['boat_id']] ?? ('#' . (string) $slot['boat_id'])); ?></div>
-                                <span class="admin-cell-meta">Une ligne = un bateau, une date, une journée.</span>
-                            </td>
-                            <td>
-                                <div class="admin-cell-title"><?= e((string) $slot['date']); ?></div>
-                            </td>
-                            <td>
-                                <div class="admin-cell-title"><?= e((string) $slot['start_time']); ?> -> <?= e((string) $slot['end_time']); ?></div>
-                                <span class="admin-cell-meta">Journée complète fixe</span>
-                            </td>
-                            <td>
-                                <?php $status = $slot['status']; $label = $slot['status']; require VIEW_PATH . '/components/status_badge.php'; ?>
-                                <?php if (!empty($slot['block_reason']) && in_array($slot['status'], ['blocked', 'unavailable'], true)): ?>
-                                    <span class="admin-table-note">Raison : <?= e((string) $slot['block_reason']); ?></span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if ($isReserved): ?>
-                                    <span class="admin-readonly-note">Journée réservée · gérée par le système</span>
-                                <?php else: ?>
-                                    <div class="admin-stack">
-                                        <form method="post" action="/admin/availabilities/<?= e((string) $slot['id']); ?>/update" class="admin-inline-form">
-                                            <?= csrf_field(); ?>
-                                            <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
-                                            <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
-                                            <input type="hidden" name="return_selected_date" value="<?= e($selectedDate); ?>">
-                                            <select name="status">
-                                                <option value="available" <?= $selectedStatus === 'available' ? 'selected' : ''; ?>>Disponible</option>
-                                                <option value="blocked" <?= $selectedStatus === 'blocked' ? 'selected' : ''; ?>>Bloqué</option>
-                                            </select>
-                                            <input type="text" name="block_reason" value="<?= e((string) ($slot['block_reason'] ?? '')); ?>" placeholder="Raison du blocage">
-                                            <button type="submit" class="admin-btn-secondary">Mettre à jour</button>
-                                        </form>
-                                        <form method="post" action="/admin/availabilities/<?= e((string) $slot['id']); ?>/delete" onsubmit="return confirm('Retirer cette journée du calendrier ? Les journées réservées restent verrouillées par le système.');">
-                                            <?= csrf_field(); ?>
-                                            <input type="hidden" name="return_month" value="<?= e((string) $currentMonth); ?>">
-                                            <input type="hidden" name="return_boat_id" value="<?= e((string) $selectedBoatId); ?>">
-                                            <input type="hidden" name="return_selected_date" value="<?= e($selectedDate); ?>">
-                                            <button type="submit" class="admin-btn-danger">Retirer la journée</button>
-                                        </form>
-                                    </div>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </section>
-    <?php else: ?>
-        <?php $title = 'Aucune journée au calendrier'; $message = 'Ajoutez une première journée disponible ou bloquée.'; require VIEW_PATH . '/components/empty_state.php'; ?>
-    <?php endif; ?>
-</details>
 
 <script
     id="admin-availability-details-data"

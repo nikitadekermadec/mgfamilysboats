@@ -1,11 +1,11 @@
 <?php
-$pageDescription = 'Découvrez la flotte MG Family Boats et trouvez le bateau idéal pour votre sortie à Marie-Galante.';
-$boatPerks = (array) config('front.boat_perks', []);
-$destinations = (array) config('front.destination_gallery', []);
+$pageDescription = t('meta.boats.description');
+$boatPerks = t_array('boat_perks');
+$destinations = t_array('destination_gallery');
 $fullDayHours = (string) config('front.offer.full_day_hours', '09h30 - 16h00');
 $formatPrice = static function (mixed $value): string {
     if (!is_numeric($value)) {
-        return 'Sur demande';
+        return t('common.on_request');
     }
 
     $formatted = number_format((float) $value, 2, ',', ' ');
@@ -20,19 +20,19 @@ require VIEW_PATH . '/front/partials/header.php';
     <div class="container">
         <div class="row g-5 align-items-end">
             <div class="col-lg-5">
-                <span class="eyebrow">Nos bateaux</span>
-                <h1 class="section-title">Une flotte pensée pour profiter, pas pour stresser.</h1>
-                <p class="hero-subtitle">Bateaux faciles, confortables et prêts pour une journée complète.</p>
-                <p class="section-copy">Chaque bateau est présenté avec sa capacité, son tarif journée et les informations utiles pour choisir sereinement avant de réserver.</p>
+                <span class="eyebrow"><?= e(t('boats.hero.kicker')); ?></span>
+                <h1 class="section-title"><?= e(t('boats.hero.title')); ?></h1>
+                <p class="hero-subtitle"><?= e(t('boats.hero.subtitle')); ?></p>
+                <p class="section-copy"><?= e(t('boats.hero.text')); ?></p>
                 <div class="hero-actions">
-                    <a href="/reservation" class="btn btn-dark btn-lg rounded-pill px-4">Réserver</a>
-                    <a href="/contact" class="btn btn-outline-dark btn-lg rounded-pill px-4">Demander conseil</a>
+                    <a href="<?= e(localized_path('/reservation')); ?>" class="btn btn-dark btn-lg rounded-pill px-4"><?= e(t('common.book')); ?></a>
+                    <a href="<?= e(localized_path('/contact')); ?>" class="btn btn-outline-dark btn-lg rounded-pill px-4"><?= e(t('common.ask_advice')); ?></a>
                 </div>
             </div>
 
             <div class="col-lg-7">
                 <div class="media-frame page-hero-media">
-                    <img src="<?= e(asset((string) config('front.images.boats_hero', 'images/site/coracle-family.jpg'))); ?>" alt="Bateau électrique familial sur l'eau">
+                    <img src="<?= e(asset((string) config('front.images.boats_hero', 'images/site/coracle-family.jpg'))); ?>" alt="<?= e(t('boats.hero.title')); ?>">
                 </div>
             </div>
         </div>
@@ -59,10 +59,10 @@ require VIEW_PATH . '/front/partials/header.php';
     <div class="container">
         <div class="section-heading section-heading-inline">
             <div>
-                <span class="eyebrow">La flotte</span>
-                <h2 class="section-title">Choisissez votre ambiance sur l’eau.</h2>
+                <span class="eyebrow"><?= e(t('boats.fleet.kicker')); ?></span>
+                <h2 class="section-title"><?= e(t('boats.fleet.title')); ?></h2>
             </div>
-            <p class="section-copy">Des formats compacts ou plus lounge, toujours avec une lecture claire des capacités et une prise en main pensée pour des vacanciers.</p>
+            <p class="section-copy"><?= e(t('boats.fleet.text')); ?></p>
         </div>
 
         <div class="row g-4">
@@ -76,16 +76,17 @@ require VIEW_PATH . '/front/partials/header.php';
                             </div>
                             <div class="boat-body">
                                 <div class="boat-meta">
-                                    <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> pers.</span>
-                                    <span class="meta-pill"><i class="bi bi-clock"></i>Journée complète</span>
-                                    <span class="meta-pill"><i class="bi bi-shield-check"></i>Sans permis</span>
+                                    <span class="meta-pill"><i class="bi bi-people"></i><?= e((string) $boat['capacity']); ?> <?= e(t('common.people_short')); ?></span>
+                                    <span class="meta-pill"><i class="bi bi-clock"></i><?= e(t('common.full_day')); ?></span>
+                                    <span class="meta-pill"><i class="bi bi-shield-check"></i><?= e(t('common.no_license')); ?></span>
                                 </div>
                                 <h2 class="boat-title"><?= e((string) $boat['name']); ?></h2>
-                                <p class="boat-copy"><?= e((string) ($boat['short_description'] ?: 'Description à venir, pensée pour une sortie simple et familiale.')); ?></p>
-                                <p class="boat-copy boat-price-line">Prix journée : <?= e($formatPrice($boat['price_full_day'] ?? null)); ?> · <?= e($fullDayHours); ?></p>
+                                <?php $boatShortDescription = localized_boat_field($boat, 'short_description'); ?>
+                                <p class="boat-copy"><?= e($boatShortDescription !== '' ? $boatShortDescription : t('boats.fallback_description')); ?></p>
+                                <p class="boat-copy boat-price-line"><?= e(t('boats.price_line', ['price' => $formatPrice($boat['price_full_day'] ?? null), 'hours' => $fullDayHours])); ?></p>
                                 <div class="boat-actions">
-                                    <a href="/boats/<?= e((string) $boat['slug']); ?>" class="btn btn-dark rounded-pill">Voir la fiche</a>
-                                    <a href="/reservation?boat_id=<?= e((string) $boat['id']); ?>" class="btn btn-outline-dark rounded-pill">Réserver</a>
+                                    <a href="<?= e(localized_path('/boats/' . (string) $boat['slug'])); ?>" class="btn btn-dark rounded-pill"><?= e(t('common.see_file')); ?></a>
+                                    <a href="<?= e(localized_path('/reservation', ['boat_id' => (string) $boat['id']])); ?>" class="btn btn-outline-dark rounded-pill"><?= e(t('common.book')); ?></a>
                                 </div>
                             </div>
                         </article>
@@ -96,8 +97,8 @@ require VIEW_PATH . '/front/partials/header.php';
                     <div class="front-empty-state sea-card">
                         <span class="icon-bubble"><i class="bi bi-calendar2-plus"></i></span>
                         <div>
-                            <h3>Aucun bateau disponible pour le moment.</h3>
-                            <p>Les prochaines disponibilités seront bientôt ajoutées.</p>
+                            <h3><?= e(t('boats.empty_title')); ?></h3>
+                            <p><?= e(t('boats.empty_text')); ?></p>
                         </div>
                     </div>
                 </div>
@@ -109,8 +110,8 @@ require VIEW_PATH . '/front/partials/header.php';
 <section class="section-block">
     <div class="container">
         <div class="section-heading">
-            <span class="eyebrow">Destination Marie-Galante</span>
-            <h2 class="section-title">L’eau, la côte et les spots à découvrir.</h2>
+            <span class="eyebrow"><?= e(t('boats.destination.kicker')); ?></span>
+            <h2 class="section-title"><?= e(t('boats.destination.title')); ?></h2>
         </div>
 
         <div class="destination-grid">

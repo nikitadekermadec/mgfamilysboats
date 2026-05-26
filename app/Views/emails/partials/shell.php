@@ -1,11 +1,11 @@
 <?php
 $brandName = (string) site_setting('company_name', config('front.brand.name', 'MG Family Boats'));
 $brandTagline = (string) config('front.brand.tagline', 'Location de bateaux électriques à Marie-Galante.');
-$companyEmail = (string) site_setting('company_email', config('front.contact.email', 'contact@mgfamilyboats.com'));
+$companyEmail = (string) site_setting('company_email', config('front.contact.email', 'contact@mgfamilysboats.fr'));
 $companyPhone = (string) site_setting('company_phone', config('front.contact.phone', '+590 690 00 00 00'));
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
 $departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
-$sailingHours = str_replace(' - ', ' – ', (string) config('front.offer.full_day_hours', '09h30 - 16h00'));
+$sailingHours = str_replace(' - ', ' – ', (string) site_setting('business_hours', config('front.offer.full_day_hours', '09h30 - 16h00')));
 $emailTitle = (string) ($emailTitle ?? $brandName);
 $emailHeadline = (string) ($emailHeadline ?? $emailTitle);
 $emailIntro = trim((string) ($emailIntro ?? ''));

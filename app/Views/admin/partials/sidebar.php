@@ -6,11 +6,10 @@ $mainLinks = [
     '/admin/availabilities' => 'Calendrier',
     '/admin/boats' => 'Bateaux',
     '/admin/clients' => 'Clients',
-    '/admin/sumup-links' => 'Liens SumUp',
+    '/admin/sumup-links' => 'Liens de paiement',
+    '/admin/theme' => 'Theme',
+    '/admin/emails' => 'Boîte mail',
     '/admin/settings' => 'Paramètres',
-];
-$maintenanceLinks = [
-    '/admin/emails' => 'Diagnostic emails',
 ];
 ?>
 
@@ -26,16 +25,6 @@ $maintenanceLinks = [
             $isActive = $currentPath === $path || ($path !== '/admin' && str_starts_with($currentPath, $path . '/'));
             ?>
             <a href="<?= e($path); ?>" class="admin-sidebar-link <?= $isActive ? 'is-active' : ''; ?>">
-                <?= e($label); ?>
-            </a>
-        <?php endforeach; ?>
-
-        <div class="admin-sidebar-section">Maintenance</div>
-        <?php foreach ($maintenanceLinks as $path => $label): ?>
-            <?php
-            $isActive = $currentPath === $path || str_starts_with($currentPath, $path . '/');
-            ?>
-            <a href="<?= e($path); ?>" class="admin-sidebar-link is-maintenance <?= $isActive ? 'is-active' : ''; ?>">
                 <?= e($label); ?>
             </a>
         <?php endforeach; ?>

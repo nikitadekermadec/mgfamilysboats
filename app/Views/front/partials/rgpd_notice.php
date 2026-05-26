@@ -3,11 +3,12 @@ $context = (string) ($context ?? 'contact');
 $consentField = (string) ($consentField ?? 'privacy_consent');
 $isChecked = (bool) ($isChecked ?? false);
 $title = $context === 'reservation'
-    ? 'Protection de vos données pour la réservation'
-    : 'Protection de vos données pour votre message';
+    ? t('rgpd.reservation.title')
+    : t('rgpd.contact.title');
 $purpose = $context === 'reservation'
-    ? 'Vos informations sont utilisées uniquement pour traiter votre demande de réservation, vous recontacter, préparer la sortie et assurer le suivi administratif associé.'
-    : 'Vos informations sont utilisées uniquement pour traiter votre demande de contact et vous répondre dans de bonnes conditions.';
+    ? t('rgpd.reservation.purpose')
+    : t('rgpd.contact.purpose');
+$privacyLink = '<a href="' . e(localized_path('/privacy')) . '">' . e(t('rgpd.privacy_link')) . '</a>';
 ?>
 <div class="rgpd-card">
     <div class="rgpd-card__header">
@@ -19,10 +20,10 @@ $purpose = $context === 'reservation'
     </div>
 
     <ul class="rgpd-list">
-        <li>Base légale : votre demande explicite via ce formulaire.</li>
-        <li>Destinataire : l’équipe MG Family Boats en charge des demandes clients.</li>
-        <li>Droits : accès, rectification et suppression sur simple demande.</li>
-        <li>Détail : consultez notre <a href="/privacy">politique de confidentialité</a>.</li>
+        <?php foreach (t_array('rgpd.items') as $item): ?>
+            <li><?= e((string) $item); ?></li>
+        <?php endforeach; ?>
+        <li><?= t('rgpd.detail', ['link' => $privacyLink]); ?></li>
     </ul>
 
     <label class="rgpd-consent" for="<?= e($consentField); ?>">
@@ -34,6 +35,6 @@ $purpose = $context === 'reservation'
             <?= $isChecked ? 'checked' : ''; ?>
             required
         >
-        <span>J’ai lu les informations sur le traitement de mes données et j’accepte leur utilisation pour le traitement de ma demande.</span>
+        <span><?= e(t('rgpd.consent')); ?></span>
     </label>
 </div>

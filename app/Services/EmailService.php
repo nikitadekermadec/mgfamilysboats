@@ -58,7 +58,9 @@ class EmailService
             $mailer = new PHPMailer(true);
             $this->configureMailer($mailer);
 
-            $mailer->setFrom((string) config('mail.from.address'), (string) config('mail.from.name'));
+            $mailboxAddress = $this->mailboxAddress();
+            $mailer->setFrom($mailboxAddress, (string) config('mail.from.name'));
+            $mailer->addReplyTo($mailboxAddress, (string) config('mail.from.name'));
             $mailer->addAddress($recipient);
             $mailer->isHTML(true);
             $mailer->Subject = $subject;
@@ -130,6 +132,19 @@ class EmailService
     public function sendReservationRequestToClientRecipient(string $recipient, array $reservationData): bool
     {
         try {
+            $payment = is_array($reservationData['payment'] ?? null) ? $reservationData['payment'] : [];
+            $paymentUrl = trim((string) ($payment['payment_url'] ?? $payment['sumup_url'] ?? ''));
+
+            if ($paymentUrl === '') {
+                logger('error', 'Client reservation email skipped: missing payment link', [
+                    'reservation_id' => $reservationData['id'] ?? null,
+                    'reference' => $reservationData['reference'] ?? null,
+                    'amount' => $reservationData['total_amount'] ?? null,
+                ]);
+
+                return false;
+            }
+
             $subject = 'Votre demande de réservation est bien reçue';
             $html = $this->renderTemplate('reservation_request_client.php', [
                 'reservation' => $reservationData,
@@ -154,7 +169,7 @@ class EmailService
     public function sendReservationRequestToAdmin(array $reservationData): bool
     {
         try {
-            $recipient = trim((string) config('mail.admin_address', ''));
+            $recipient = $this->adminRecipient();
 
             if ($recipient === '') {
                 logger('error', 'Admin reservation email skipped: missing admin recipient', [
@@ -219,6 +234,60 @@ class EmailService
         }
     }
 
+    public function sendMissingPaymentLinkAlert(array $context): bool
+    {
+        try {
+            $recipient = $this->adminRecipient();
+
+            if ($recipient === '') {
+                logger('error', 'Missing payment link alert skipped: missing admin recipient', [
+                    'boat_id' => $context['boat_id'] ?? null,
+                    'amount' => $context['amount'] ?? null,
+                ]);
+
+                return false;
+            }
+
+            $amountLabel = is_numeric($context['amount'] ?? null)
+                ? number_format((float) $context['amount'], 0, ',', ' ') . ' ' . (string) ($context['currency'] ?? 'EUR')
+                : 'Montant non renseigné';
+            $boatName = trim((string) ($context['boat_name'] ?? 'Bateau non renseigné'));
+            $slotDate = trim((string) ($context['slot_date'] ?? 'Date non renseignée'));
+            $clientEmail = trim((string) ($context['client_email'] ?? 'Client non renseigné'));
+            $reference = trim((string) ($context['reference'] ?? 'Référence non créée'));
+
+            $subject = 'Lien de paiement manquant pour une demande';
+            $html = '<p>Une demande de réservation n’a pas pu être finalisée car aucun lien de paiement actif ne correspond au montant demandé.</p>'
+                . '<ul>'
+                . '<li><strong>Référence :</strong> ' . e($reference) . '</li>'
+                . '<li><strong>Bateau :</strong> ' . e($boatName) . '</li>'
+                . '<li><strong>Date :</strong> ' . e($slotDate) . '</li>'
+                . '<li><strong>Montant :</strong> ' . e($amountLabel) . '</li>'
+                . '<li><strong>Email client :</strong> ' . e($clientEmail) . '</li>'
+                . '</ul>'
+                . '<p>Ajoutez ou activez un lien de paiement correspondant dans l’admin, puis invitez le client à refaire sa demande.</p>';
+            $text = "Une demande de réservation n’a pas pu être finalisée car aucun lien de paiement actif ne correspond au montant demandé.\n\n"
+                . 'Référence : ' . $reference . "\n"
+                . 'Bateau : ' . $boatName . "\n"
+                . 'Date : ' . $slotDate . "\n"
+                . 'Montant : ' . $amountLabel . "\n"
+                . 'Email client : ' . $clientEmail . "\n\n"
+                . "Ajoutez ou activez un lien de paiement correspondant dans l’admin, puis invitez le client à refaire sa demande.";
+
+            return $this->send('manual', $recipient, $subject, $html, [
+                'reservation_id' => $context['reservation_id'] ?? null,
+            ], $text);
+        } catch (Throwable $e) {
+            logger('error', 'Missing payment link alert preparation failed', [
+                'boat_id' => $context['boat_id'] ?? null,
+                'amount' => $context['amount'] ?? null,
+                'error' => $this->sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return false;
+        }
+    }
+
     public function sendReservationStatusUpdate(string $eventType, array $reservationData): bool
     {
         try {
@@ -233,12 +302,14 @@ class EmailService
                 return false;
             }
 
-            $subject = match ($eventType) {
-                'reservation_confirmed' => 'Votre réservation est confirmée',
-                'reservation_rejected' => 'Votre demande de réservation n’a pas pu être confirmée',
-                'reservation_cancelled' => 'Votre réservation a été annulée',
-                default => 'Mise à jour de votre réservation',
-            };
+            $subject = 'Mise à jour de votre réservation';
+            if ($eventType === 'reservation_confirmed') {
+                $subject = 'Votre réservation est confirmée';
+            } elseif ($eventType === 'reservation_rejected') {
+                $subject = 'Votre demande de réservation n’a pas pu être confirmée';
+            } elseif ($eventType === 'reservation_cancelled') {
+                $subject = 'Votre réservation a été annulée';
+            }
 
             $html = $this->renderTemplate('reservation_status_client.php', [
                 'reservation' => $reservationData,
@@ -266,7 +337,7 @@ class EmailService
     public function sendContactMessageToAdmin(array $contactData): bool
     {
         try {
-            $recipient = trim((string) config('mail.admin_address', ''));
+            $recipient = $this->adminRecipient();
 
             if ($recipient === '') {
                 logger('error', 'Admin contact email skipped: missing admin recipient', [
@@ -331,6 +402,22 @@ class EmailService
         }
     }
 
+    public function sendManualMessage(string $recipient, string $subject, string $message): bool
+    {
+        $recipient = strtolower(trim($recipient));
+        $subject = trim($subject);
+        $message = trim($message);
+
+        if ($recipient === '' || $subject === '' || $message === '') {
+            return false;
+        }
+
+        $safeMessage = nl2br(e($message));
+        $html = '<p>' . $safeMessage . '</p>';
+
+        return $this->send('manual', $recipient, $subject, $html, [], $message);
+    }
+
     private function configureMailer(PHPMailer $mailer): void
     {
         $host = trim((string) config('mail.host', ''));
@@ -362,6 +449,18 @@ class EmailService
         } elseif (in_array($encryption, ['ssl', 'smtps'], true)) {
             $mailer->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         }
+    }
+
+    private function mailboxAddress(): string
+    {
+        $address = trim((string) config('mail.mailbox_address', 'contact@mgfamilysboats.fr'));
+
+        return $address !== '' ? $address : 'contact@mgfamilysboats.fr';
+    }
+
+    private function adminRecipient(): string
+    {
+        return $this->mailboxAddress();
     }
 
     private function renderTemplate(string $template, array $data): string

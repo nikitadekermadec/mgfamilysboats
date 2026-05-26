@@ -16,6 +16,8 @@ use App\Repositories\SumupLinkRepository;
 
 class ReservationService
 {
+    private const MISSING_PAYMENT_LINK_CLIENT_MESSAGE = 'Nous ne pouvons pas traiter correctement votre demande pour le moment. Merci de contacter MG FAMILY’S BOATS afin de finaliser votre réservation.';
+
     private const PAYMENT_TRACKING_COLUMNS = [
         'requested_payment_method',
         'payment_status',
@@ -42,6 +44,7 @@ class ReservationService
         $clientEmail = strtolower(trim((string) ($payload['client']['email'] ?? '')));
         $reservationId = 0;
         $reservationEmailData = [];
+        $missingPaymentLinkContext = null;
 
         $payload['client']['email'] = $clientEmail;
 
@@ -80,12 +83,35 @@ class ReservationService
 
             $requestedPaymentMethod = $this->normalizeRequestedPaymentMethod($payload['requested_payment_method'] ?? null);
             if ($requestedPaymentMethod === null) {
-                throw new BusinessRuleException('Choisissez un moyen de paiement valide.');
+                throw new BusinessRuleException('Le mode de suivi du paiement est invalide.');
             }
 
             $totalAmount = is_numeric($availability['boat_price_full_day'] ?? null)
                 ? number_format((float) $availability['boat_price_full_day'], 2, '.', '')
                 : null;
+            $paymentSummary = $this->paymentSummary([
+                'reference' => $reference,
+                'requested_payment_method' => $requestedPaymentMethod,
+                'payment_status' => Reservation::PAYMENT_STATUS_PENDING,
+                'total_amount' => $totalAmount,
+                'currency' => 'EUR',
+            ]);
+
+            if (!$this->hasUsablePaymentLink($paymentSummary)) {
+                $missingPaymentLinkContext = [
+                    'reservation_id' => null,
+                    'reference' => $reference,
+                    'boat_id' => (int) $availability['boat_id'],
+                    'boat_name' => (string) $availability['boat_name'],
+                    'amount' => $totalAmount,
+                    'currency' => 'EUR',
+                    'slot_date' => (string) $availability['date'],
+                    'client_email' => $clientEmail,
+                ];
+
+                throw new BusinessRuleException(self::MISSING_PAYMENT_LINK_CLIENT_MESSAGE);
+            }
+
             $reservationData = [
                 'reference' => $reference,
                 'client_id' => $clientId,
@@ -126,13 +152,7 @@ class ReservationService
                 'payment_status' => Reservation::PAYMENT_STATUS_PENDING,
                 'total_amount' => $totalAmount,
                 'currency' => 'EUR',
-                'payment' => $this->paymentSummary([
-                    'reference' => $reference,
-                    'requested_payment_method' => $requestedPaymentMethod,
-                    'payment_status' => Reservation::PAYMENT_STATUS_PENDING,
-                    'total_amount' => $totalAmount,
-                    'currency' => 'EUR',
-                ]),
+                'payment' => $paymentSummary,
                 'status' => 'pending',
                 'special_requests' => (string) ($payload['special_requests'] ?? ''),
                 'requested_at' => $timestamp,
@@ -157,6 +177,11 @@ class ReservationService
                 $connection->rollBack();
             }
 
+            if ($missingPaymentLinkContext !== null) {
+                logger('error', 'No active payment link found for reservation amount', $missingPaymentLinkContext);
+                $this->emailService->sendMissingPaymentLinkAlert($missingPaymentLinkContext);
+            }
+
             throw $e;
         }
 
@@ -172,13 +197,6 @@ class ReservationService
     {
         $this->updatePaymentStatus($reservationId, Reservation::PAYMENT_STATUS_REQUEST_SENT, [
             'payment_request_sent_at' => date('Y-m-d H:i:s'),
-        ]);
-    }
-
-    public function markPaymentReceived(int $reservationId): void
-    {
-        $this->updatePaymentStatus($reservationId, Reservation::PAYMENT_STATUS_PAID, [
-            'payment_received_at' => date('Y-m-d H:i:s'),
         ]);
     }
 
@@ -348,19 +366,26 @@ class ReservationService
             'bank_bic' => trim((string) ($settings['payment_bank_bic'] ?? '')),
             'bank_account_holder' => trim((string) ($settings['payment_bank_account_holder'] ?? '')),
             'bank_instructions' => trim((string) ($settings['payment_bank_instructions'] ?? '')),
+            'payment_link_note' => 'Lien de paiement à transmettre après validation.',
+            'payment_url' => '',
+            'payment_label' => '',
+            'payment_link_missing' => false,
             'sumup_url' => '',
             'sumup_label' => '',
             'sumup_missing' => false,
         ];
 
-        if ($method === Reservation::PAYMENT_METHOD_SUMUP_LINK) {
-            $sumup = $this->matchingSumupLink($amount);
-            $summary['sumup_url'] = $sumup['url'];
-            $summary['sumup_label'] = $sumup['label'];
-            $summary['sumup_missing'] = $sumup['url'] === '';
+        if (in_array($method, [Reservation::PAYMENT_METHOD_SUMUP_LINK, Reservation::PAYMENT_METHOD_PAYMENT_LINK], true)) {
+            $paymentLink = $this->matchingSumupLink($amount);
+            $summary['payment_url'] = $paymentLink['url'];
+            $summary['payment_label'] = $paymentLink['label'];
+            $summary['payment_link_missing'] = $paymentLink['url'] === '';
+            $summary['sumup_url'] = $paymentLink['url'];
+            $summary['sumup_label'] = $paymentLink['label'];
+            $summary['sumup_missing'] = $paymentLink['url'] === '';
 
-            if ($summary['sumup_missing']) {
-                logger('error', 'Missing active SumUp payment link for reservation amount', [
+            if ($summary['payment_link_missing']) {
+                logger('error', 'Missing active payment link for reservation amount', [
                     'reference' => $summary['reference'],
                     'amount' => $amount,
                     'currency' => $currency,
@@ -369,6 +394,11 @@ class ReservationService
         }
 
         return $summary;
+    }
+
+    private function hasUsablePaymentLink(array $paymentSummary): bool
+    {
+        return trim((string) ($paymentSummary['payment_url'] ?? '')) !== '';
     }
 
     private function matchingSumupLink(?float $amount): array
@@ -380,7 +410,7 @@ class ReservationService
         try {
             $link = $this->sumupLinkRepository->findActiveByAmount($amount);
         } catch (\Throwable $e) {
-            logger('error', 'SumUp payment link lookup failed', [
+            logger('error', 'Payment link lookup failed', [
                 'amount' => $amount,
                 'error' => $e->getMessage(),
             ]);
@@ -401,8 +431,9 @@ class ReservationService
     private function paymentMethodLabel(?string $method): string
     {
         return match ($method) {
-            Reservation::PAYMENT_METHOD_BANK_TRANSFER => 'Virement bancaire',
-            Reservation::PAYMENT_METHOD_SUMUP_LINK => 'Lien SumUp',
+            Reservation::PAYMENT_METHOD_BANK_TRANSFER,
+            Reservation::PAYMENT_METHOD_SUMUP_LINK,
+            Reservation::PAYMENT_METHOD_PAYMENT_LINK => 'Lien de paiement à transmettre',
             default => 'Non renseigné',
         };
     }

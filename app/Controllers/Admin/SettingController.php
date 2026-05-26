@@ -30,17 +30,12 @@ class SettingController extends Controller
     {
         $settings = $this->request->only([
             'company_name',
-            'company_email',
             'company_phone',
             'company_whatsapp',
             'departure_port',
             'business_hours',
-            'reservation_rules',
-            'payment_bank_iban',
-            'payment_bank_bic',
-            'payment_bank_account_holder',
-            'payment_bank_instructions',
         ]);
+        $settings['company_email'] = 'contact@mgfamilysboats.fr';
 
         try {
             (new SettingService())->updateMany($settings);

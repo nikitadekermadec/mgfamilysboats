@@ -12,8 +12,7 @@
     z-index: 2;
 }
 
-.marine-hero::before,
-.marine-hero::after {
+.marine-hero::before {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -30,22 +29,6 @@
         radial-gradient(circle at 76% 24%, rgba(255, 255, 255, 0.72), transparent 16rem),
         linear-gradient(135deg, rgba(238, 248, 255, 0.82), rgba(128, 215, 244, 0.18) 52%, rgba(255, 255, 255, 0));
     animation: marineDrift 18s ease-in-out infinite alternate;
-}
-
-.marine-hero::after {
-    inset: 10% -18% auto auto;
-    width: min(54rem, 80vw);
-    height: min(28rem, 46vh);
-    background:
-        repeating-linear-gradient(
-            112deg,
-            rgba(255, 255, 255, 0) 0 1.8rem,
-            rgba(255, 255, 255, 0.22) 2rem 2.18rem,
-            rgba(255, 255, 255, 0) 2.55rem 4.8rem
-        );
-    filter: blur(0.2px);
-    opacity: 0.38;
-    animation: lagoonShimmer 12s ease-in-out infinite alternate;
 }
 
 .marine-ambient {
@@ -176,17 +159,6 @@
     }
 }
 
-@keyframes lagoonShimmer {
-    from {
-        transform: translate3d(-2rem, 0.4rem, 0) rotate(0.5deg);
-        opacity: 0.26;
-    }
-    to {
-        transform: translate3d(2rem, -0.5rem, 0) rotate(-0.5deg);
-        opacity: 0.46;
-    }
-}
-
 @keyframes fishGlide {
     0% {
         transform: translate3d(-12vw, 0, 0) rotate(0deg);
@@ -272,7 +244,6 @@
         opacity: 0.68;
     }
 
-    .marine-hero::after,
     .fish-2,
     .ray-1 {
         display: none;
@@ -302,7 +273,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .marine-hero::before,
-    .marine-hero::after,
     .marine-fish,
     .turtle-1,
     .ray-1,

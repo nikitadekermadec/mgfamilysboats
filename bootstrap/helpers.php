@@ -125,6 +125,138 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('supported_locales')) {
+    function supported_locales(): array
+    {
+        $locales = (array) config('i18n.locales', []);
+
+        return $locales !== [] ? $locales : [
+            'fr' => ['label' => 'Français', 'short' => 'FR', 'flag' => '🇫🇷', 'html' => 'fr', 'intl' => 'fr-FR'],
+        ];
+    }
+}
+
+if (!function_exists('current_locale')) {
+    function current_locale(): string
+    {
+        $supported = supported_locales();
+        $default = (string) config('i18n.default', 'fr');
+        $default = isset($supported[$default]) ? $default : array_key_first($supported);
+        $requested = (string) ($_GET['lang'] ?? $_POST['_lang'] ?? '');
+
+        if ($requested !== '' && isset($supported[$requested])) {
+            Session::set('_front_locale', $requested);
+            return $requested;
+        }
+
+        $sessionLocale = (string) Session::get('_front_locale', '');
+
+        return isset($supported[$sessionLocale]) ? $sessionLocale : (string) $default;
+    }
+}
+
+if (!function_exists('locale_info')) {
+    function locale_info(?string $locale = null): array
+    {
+        $supported = supported_locales();
+        $locale = $locale ?: current_locale();
+
+        return (array) ($supported[$locale] ?? $supported[(string) config('i18n.default', 'fr')] ?? reset($supported));
+    }
+}
+
+if (!function_exists('i18n_value')) {
+    function i18n_value(string $key, mixed $default = null, ?string $locale = null): mixed
+    {
+        $locale = $locale ?: current_locale();
+        $translations = (array) config('i18n.translations', []);
+        $fallbackLocale = (string) config('i18n.default', 'fr');
+
+        if (array_key_exists($key, (array) ($translations[$locale] ?? []))) {
+            return $translations[$locale][$key];
+        }
+
+        if (array_key_exists($key, (array) ($translations[$fallbackLocale] ?? []))) {
+            return $translations[$fallbackLocale][$key];
+        }
+
+        return $default ?? $key;
+    }
+}
+
+if (!function_exists('t')) {
+    function t(string $key, array $replace = [], ?string $default = null): string
+    {
+        $value = i18n_value($key, $default ?? $key);
+        $text = is_scalar($value) ? (string) $value : ($default ?? $key);
+
+        foreach ($replace as $name => $replacement) {
+            $text = str_replace(':' . $name, (string) $replacement, $text);
+        }
+
+        return $text;
+    }
+}
+
+if (!function_exists('t_array')) {
+    function t_array(string $key, array $default = []): array
+    {
+        $value = i18n_value($key, $default);
+
+        return is_array($value) ? $value : $default;
+    }
+}
+
+if (!function_exists('localized_path')) {
+    function localized_path(string $path = '', array $query = [], ?string $locale = null, bool $forceLang = false): string
+    {
+        if (preg_match('/^(?:https?:)?\/\//', $path) === 1 || str_starts_with($path, 'mailto:') || str_starts_with($path, 'tel:')) {
+            return $path;
+        }
+
+        $locale = $locale ?: current_locale();
+        $defaultLocale = (string) config('i18n.default', 'fr');
+        $fragment = '';
+
+        if (str_contains($path, '#')) {
+            [$path, $fragment] = explode('#', $path, 2);
+        }
+
+        $existingQuery = [];
+        if (str_contains($path, '?')) {
+            [$path, $queryString] = explode('?', $path, 2);
+            parse_str($queryString, $existingQuery);
+        }
+
+        $path = $path === '' ? '/' : $path;
+        $params = array_merge($existingQuery, $query);
+
+        if ($forceLang || $locale !== $defaultLocale) {
+            $params['lang'] = $locale;
+        } else {
+            unset($params['lang']);
+        }
+
+        $queryString = http_build_query($params);
+
+        return $path . ($queryString !== '' ? '?' . $queryString : '') . ($fragment !== '' ? '#' . $fragment : '');
+    }
+}
+
+if (!function_exists('localized_url')) {
+    function localized_url(string $path = '', array $query = [], ?string $locale = null, bool $forceLang = false): string
+    {
+        return url(localized_path($path, $query, $locale, $forceLang));
+    }
+}
+
+if (!function_exists('language_field')) {
+    function language_field(): string
+    {
+        return '<input type="hidden" name="_lang" value="' . e(current_locale()) . '">';
+    }
+}
+
 if (!function_exists('asset')) {
     function asset(string $path): string
     {
@@ -264,6 +396,22 @@ if (!function_exists('boat_media')) {
             'src' => asset('images/site/pontoon-beach.jpg'),
             'alt' => (string) ($boat['name'] ?? config('front.brand.name', 'MG Family Boats')),
         ];
+    }
+}
+
+if (!function_exists('localized_boat_field')) {
+    function localized_boat_field(array $boat, string $field): string
+    {
+        $value = (string) ($boat[$field] ?? '');
+        $slug = (string) ($boat['slug'] ?? '');
+
+        if ($slug === '' || current_locale() === (string) config('i18n.default', 'fr')) {
+            return $value;
+        }
+
+        $translated = i18n_value('boats.content.' . $slug . '.' . $field, $value);
+
+        return is_string($translated) ? $translated : $value;
     }
 }
 

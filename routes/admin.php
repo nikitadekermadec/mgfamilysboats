@@ -11,6 +11,7 @@ use App\Controllers\Admin\EmailController;
 use App\Controllers\Admin\ReservationController;
 use App\Controllers\Admin\SettingController;
 use App\Controllers\Admin\SumupLinkController;
+use App\Controllers\Admin\ThemeController;
 use App\Middleware\AdminAuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 
@@ -30,13 +31,15 @@ $router->post('/admin/reservations/{id}/reject', [ReservationController::class, 
 $router->post('/admin/reservations/{id}/cancel', [ReservationController::class, 'cancel'], $adminWriteMiddleware);
 $router->post('/admin/reservations/{id}/complete', [ReservationController::class, 'complete'], $adminWriteMiddleware);
 $router->post('/admin/reservations/{id}/payment-request-sent', [ReservationController::class, 'markPaymentRequestSent'], $adminWriteMiddleware);
-$router->post('/admin/reservations/{id}/payment-received', [ReservationController::class, 'markPaymentReceived'], $adminWriteMiddleware);
 
 $router->get('/admin/clients', [ClientController::class, 'index'], $adminMiddleware);
 $router->get('/admin/clients/{id}', [ClientController::class, 'show'], $adminMiddleware);
 
 $router->get('/admin/emails', [EmailController::class, 'index'], $adminMiddleware);
+$router->post('/admin/emails/send', [EmailController::class, 'send'], $adminWriteMiddleware);
 $router->post('/admin/emails/{id}/resend', [EmailController::class, 'resend'], $adminWriteMiddleware);
+
+$router->get('/admin/theme', [ThemeController::class, 'index'], $adminMiddleware);
 
 $router->get('/admin/sumup-links', [SumupLinkController::class, 'index'], $adminMiddleware);
 $router->post('/admin/sumup-links', [SumupLinkController::class, 'store'], $adminWriteMiddleware);

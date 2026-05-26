@@ -50,8 +50,8 @@ $statusLabel = static fn (string $status): string => match ($status) {
     default => $status,
 };
 $paymentMethodLabel = static fn (?string $method): string => match ((string) $method) {
-    'bank_transfer', 'transfer' => 'Virement bancaire',
-    'sumup_link' => 'Lien SumUp',
+    'bank_transfer', 'transfer', 'sumup_link' => 'Lien de paiement',
+    'payment_link' => 'Lien de paiement',
     default => 'Non renseigné',
 };
 $paymentStatusLabel = static fn (?string $status): string => match ((string) $status) {
@@ -64,7 +64,7 @@ $paymentLabel = static function (array $reservation) use ($paymentMethodLabel): 
     $method = $paymentMethodLabel($reservation['requested_payment_method'] ?? null);
 
     if (is_numeric($reservation['total_amount'] ?? null)) {
-        return $method . ' · ' . number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR');
+        return number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR') . ' · ' . $method;
     }
 
     return $method;
@@ -286,26 +286,6 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         color: var(--admin-text);
     }
 
-    .admin-reservation-filter-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 0.75rem;
-        padding: 1rem;
-        border-bottom: 1px solid var(--admin-border);
-        background: #f8fafc;
-    }
-
-    .admin-reservation-filter-grid select,
-    .admin-reservation-filter-grid input {
-        width: 100%;
-        min-height: 2.7rem;
-        padding: 0.7rem 0.85rem;
-        border-radius: 0.8rem;
-        border: 1px solid var(--admin-border-strong);
-        background: #fff;
-        color: var(--admin-text);
-    }
-
     @media (max-width: 760px) {
         .admin-reservation-calendar-grid {
             grid-template-columns: repeat(7, minmax(4.25rem, 1fr));
@@ -463,9 +443,7 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                     <tr>
                         <th>Date</th>
                         <th>Client</th>
-                        <th>Bateau</th>
-                        <th>Participants</th>
-                        <th>Paiement demandé</th>
+                        <th>Contact</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -475,15 +453,14 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
                             <td><div class="admin-cell-title"><?= e((string) $reservation['slot_date']); ?></div></td>
                             <td>
                                 <div class="admin-cell-title"><?= e($clientName($reservation)); ?></div>
+                            </td>
+                            <td>
+                                <div class="admin-cell-title"><?= e((string) ($reservation['email'] ?? '')); ?></div>
                                 <span class="admin-cell-meta"><?= e((string) ($reservation['phone'] ?? '')); ?></span>
                             </td>
-                            <td><div class="admin-cell-title"><?= e((string) ($reservation['boat_name'] ?? '')); ?></div></td>
-                            <td><div class="admin-cell-title"><?= e((string) $reservation['participants_count']); ?></div></td>
-                            <td><span class="admin-cell-meta"><?= e($paymentLabel($reservation)); ?> · <?= e($paymentStatusLabel($reservation['payment_status'] ?? null)); ?></span></td>
                             <td>
                                 <div class="admin-action-row">
                                     <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-link">Ouvrir</a>
-                                    <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-primary">Traiter</a>
                                 </div>
                             </td>
                         </tr>
@@ -495,94 +472,6 @@ $detailsJson = is_string($detailsJson) ? $detailsJson : '{}';
         <p class="admin-card-subtitle" style="margin-top: 1rem;">Aucune demande en attente.</p>
     <?php endif; ?>
 </section>
-
-<?php if (!empty($reservations)): ?>
-    <section class="admin-table-card">
-        <div class="admin-reservation-filter-grid">
-            <label>
-                Statut
-                <select data-admin-reservation-filter-status>
-                    <option value="">Tous les statuts</option>
-                    <option value="pending">En attente</option>
-                    <option value="confirmed">Confirmée</option>
-                    <option value="completed">Clôturée</option>
-                    <option value="rejected">Refusée</option>
-                    <option value="cancelled">Annulée</option>
-                </select>
-            </label>
-            <label>
-                Date
-                <input type="date" data-admin-reservation-filter-date>
-            </label>
-            <label>
-                Recherche
-                <input type="search" data-admin-reservation-filter-search placeholder="Client, bateau, référence">
-            </label>
-        </div>
-
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Référence</th>
-                    <th>Client</th>
-                    <th>Bateau</th>
-                    <th>Journée</th>
-                    <th>Participants</th>
-                    <th>Paiement</th>
-                    <th>Statut</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($reservations as $reservation): ?>
-                    <?php
-                    $searchText = strtolower(trim(implode(' ', [
-                        (string) ($reservation['reference'] ?? ''),
-                        $clientName($reservation),
-                        (string) ($reservation['boat_name'] ?? ''),
-                    ])));
-                    ?>
-                    <tr
-                        data-admin-reservation-row
-                        data-status="<?= e((string) $reservation['status']); ?>"
-                        data-date="<?= e((string) $reservation['slot_date']); ?>"
-                        data-search="<?= e($searchText); ?>"
-                    >
-                        <td>
-                            <div class="admin-cell-title"><?= e((string) $reservation['reference']); ?></div>
-                            <span class="admin-cell-meta">Demande enregistrée le <?= e((string) substr((string) ($reservation['requested_at'] ?? ''), 0, 16)); ?></span>
-                        </td>
-                        <td>
-                            <div class="admin-cell-title"><?= e($clientName($reservation)); ?></div>
-                            <span class="admin-cell-meta"><?= e((string) ($reservation['email'] ?? '')); ?></span>
-                        </td>
-                        <td>
-                            <div class="admin-cell-title"><?= e((string) $reservation['boat_name']); ?></div>
-                            <span class="admin-cell-meta">Réservation liée à une seule journée bateau</span>
-                        </td>
-                        <td>
-                            <div class="admin-cell-title"><?= e((string) $reservation['slot_date']); ?></div>
-                            <span class="admin-cell-meta">09:30 -> 16:00</span>
-                        </td>
-                        <td>
-                            <div class="admin-cell-title"><?= e((string) $reservation['participants_count']); ?> personne<?= (int) $reservation['participants_count'] > 1 ? 's' : ''; ?></div>
-                        </td>
-                        <td>
-                            <div class="admin-cell-title"><?= e($paymentMethodLabel($reservation['requested_payment_method'] ?? null)); ?></div>
-                            <span class="admin-cell-meta"><?= e($paymentStatusLabel($reservation['payment_status'] ?? null)); ?></span>
-                        </td>
-                        <td><?php $status = $reservation['status']; $label = $statusLabel((string) $reservation['status']); require VIEW_PATH . '/components/status_badge.php'; ?></td>
-                        <td>
-                            <a href="/admin/reservations/<?= e((string) $reservation['id']); ?>" class="admin-btn-link">Ouvrir le détail</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </section>
-<?php else: ?>
-    <?php $title = 'Aucune réservation'; $message = 'Les demandes client apparaîtront ici dès la première réservation en attente.'; require VIEW_PATH . '/components/empty_state.php'; ?>
-<?php endif; ?>
 
 <script
     id="admin-reservations-calendar-data"

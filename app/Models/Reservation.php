@@ -14,10 +14,12 @@ class Reservation extends BaseModel
 
     public const PAYMENT_METHOD_BANK_TRANSFER = 'bank_transfer';
     public const PAYMENT_METHOD_SUMUP_LINK = 'sumup_link';
+    public const PAYMENT_METHOD_PAYMENT_LINK = 'payment_link';
 
     public const PAYMENT_METHODS = [
         self::PAYMENT_METHOD_BANK_TRANSFER,
         self::PAYMENT_METHOD_SUMUP_LINK,
+        self::PAYMENT_METHOD_PAYMENT_LINK,
     ];
 
     public const PAYMENT_STATUS_PENDING = 'pending';

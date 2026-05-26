@@ -34,11 +34,11 @@ class SumupLinkController extends Controller
         try {
             (new SumupLinkRepository())->create($input);
             Session::clearOldInput();
-            Session::flash('success', 'Le lien SumUp a été enregistré.');
+            Session::flash('success', 'Le lien de paiement a été enregistré.');
         } catch (\Throwable $e) {
-            logger('error', 'Admin SumUp link create failed', ['error' => $e->getMessage()]);
+            logger('error', 'Admin payment link create failed', ['error' => $e->getMessage()]);
             Session::putOldInput($input);
-            Session::flash('error', 'Impossible d’enregistrer le lien SumUp.');
+            Session::flash('error', 'Impossible d’enregistrer le lien de paiement.');
         }
 
         $this->redirect('/admin/sumup-links');
@@ -59,11 +59,11 @@ class SumupLinkController extends Controller
         try {
             (new SumupLinkRepository())->update($linkId, $input);
             Session::clearOldInput();
-            Session::flash('success', 'Le lien SumUp a été mis à jour.');
+            Session::flash('success', 'Le lien de paiement a été mis à jour.');
         } catch (\Throwable $e) {
-            logger('error', 'Admin SumUp link update failed', ['error' => $e->getMessage(), 'id' => $linkId]);
+            logger('error', 'Admin payment link update failed', ['error' => $e->getMessage(), 'id' => $linkId]);
             Session::putOldInput($input);
-            Session::flash('error', 'Impossible de mettre à jour le lien SumUp.');
+            Session::flash('error', 'Impossible de mettre à jour le lien de paiement.');
             $this->redirect('/admin/sumup-links/' . $linkId . '/edit');
         }
 
@@ -74,10 +74,10 @@ class SumupLinkController extends Controller
     {
         try {
             (new SumupLinkRepository())->deactivate((int) $id);
-            Session::flash('success', 'Le lien SumUp a été désactivé.');
+            Session::flash('success', 'Le lien de paiement a été désactivé.');
         } catch (\Throwable $e) {
-            logger('error', 'Admin SumUp link deactivate failed', ['error' => $e->getMessage(), 'id' => $id]);
-            Session::flash('error', 'Impossible de désactiver le lien SumUp.');
+            logger('error', 'Admin payment link deactivate failed', ['error' => $e->getMessage(), 'id' => $id]);
+            Session::flash('error', 'Impossible de désactiver le lien de paiement.');
         }
 
         $this->redirect('/admin/sumup-links');
@@ -95,12 +95,12 @@ class SumupLinkController extends Controller
                 $editLink = $repository->find($editId);
             }
         } catch (\Throwable $e) {
-            logger('error', 'Admin SumUp links load failed', ['error' => $e->getMessage()]);
-            Session::flash('error', 'Impossible de charger les liens SumUp.');
+            logger('error', 'Admin payment links load failed', ['error' => $e->getMessage()]);
+            Session::flash('error', 'Impossible de charger les liens de paiement.');
         }
 
         $this->view('admin/sumup_links/index', [
-            'pageTitle' => 'Liens SumUp',
+            'pageTitle' => 'Liens de paiement',
             'links' => $links,
             'editLink' => $editLink,
         ]);
@@ -127,7 +127,7 @@ class SumupLinkController extends Controller
         }
 
         if ((string) $input['url'] === '' || filter_var($input['url'], FILTER_VALIDATE_URL) === false) {
-            return 'L’URL SumUp est obligatoire et doit être valide.';
+            return 'L’URL du lien de paiement est obligatoire et doit être valide.';
         }
 
         return null;

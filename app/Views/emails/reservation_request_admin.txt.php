@@ -2,27 +2,32 @@
 $clientName = trim((string) (($reservation['first_name'] ?? '') . ' ' . ($reservation['last_name'] ?? '')));
 $boatName = (string) ($reservation['boat_name'] ?? '');
 $slotDate = (string) ($reservation['slot_date'] ?? '');
-$startTime = (string) ($reservation['start_time'] ?? '');
-$endTime = (string) ($reservation['end_time'] ?? '');
 $reference = (string) ($reservation['reference'] ?? '');
 $participants = (int) ($reservation['participants_count'] ?? 0);
 $payment = is_array($reservation['payment'] ?? null) ? $reservation['payment'] : [];
+$paymentUrl = trim((string) ($payment['payment_url'] ?? $payment['sumup_url'] ?? ''));
 $email = (string) ($reservation['email'] ?? '');
 $phone = (string) ($reservation['phone'] ?? '');
 $country = trim((string) ($reservation['country'] ?? ''));
 $specialRequests = trim((string) ($reservation['special_requests'] ?? ''));
 $requestedAt = (string) ($reservation['requested_at'] ?? '');
+$displayHours = trim((string) site_setting('business_hours', config('front.offer.full_day_hours', '09h30 - 16h00')));
 ?>
 Nouvelle demande de reservation en attente
 
 Reference : <?= $reference . "\n"; ?>
 Date de demande : <?= $requestedAt . "\n"; ?>
 Bateau : <?= $boatName . "\n"; ?>
-Sortie : <?= $slotDate; ?> de <?= $startTime; ?> a <?= $endTime . "\n"; ?>
+Sortie : <?= $slotDate; ?> · <?= $displayHours . "\n"; ?>
 Participants : <?= $participants . "\n"; ?>
-Moyen de paiement : <?= (string) ($payment['method_label'] ?? 'Non renseigne') . "\n"; ?>
+Paiement : Lien de paiement sécurisé joint à l’email client
 Montant : <?= (string) ($payment['amount_label'] ?? 'Montant a confirmer') . "\n"; ?>
 Statut paiement : <?= (string) ($payment['status_label'] ?? 'En attente') . "\n"; ?>
+
+Le lien de paiement sécurisé a été joint à l’email client.
+<?php if ($paymentUrl !== ''): ?>
+Lien : <?= $paymentUrl . "\n"; ?>
+<?php endif; ?>
 
 Client : <?= $clientName . "\n"; ?>
 Email : <?= $email . "\n"; ?>

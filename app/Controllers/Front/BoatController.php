@@ -21,7 +21,7 @@ class BoatController extends Controller
 
         $this->view('front/boats/index', [
             'boats' => $boats,
-            'pageTitle' => 'Nos bateaux',
+            'pageTitle' => t('meta.boats.title'),
         ]);
     }
 
@@ -37,7 +37,7 @@ class BoatController extends Controller
 
         if (!$boat) {
             http_response_code(404);
-            echo '<h1>Bateau introuvable</h1>';
+            echo '<h1>' . e(t('boats.not_found')) . '</h1>';
             return;
         }
 

@@ -1,77 +1,25 @@
 <?php
-$pageDescription = 'Location de bateau sans permis à Saint-Louis de Marie-Galante. Bateau ponton jusqu’à 9 personnes, équipements inclus et journée complète sur les eaux turquoise.';
-$pageTitle = 'Location de bateau sans permis à Marie-Galante';
+$pageDescription = t('meta.home.description');
+$pageTitle = t('meta.home.title');
 $boats = is_array($boats ?? null) ? $boats : [];
-$upcomingAvailabilities = is_array($upcomingAvailabilities ?? null) ? $upcomingAvailabilities : [];
-$featuredBoats = $boats !== [] ? array_slice($boats, 0, 3) : [];
 $fullCrewPrice = (int) config('front.offer.full_crew_price', 300);
 $maxCapacity = (int) config('front.offer.max_capacity', 9);
 $perPersonPrice = $maxCapacity > 0 ? (int) ceil($fullCrewPrice / $maxCapacity) : 35;
 $fullDayHours = (string) config('front.offer.full_day_hours', '09h30 - 16h00');
-$departurePort = (string) site_setting('departure_port', config('front.contact.address', 'Port de Saint-Louis, Marie-Galante'));
-$companyEmail = (string) site_setting('company_email', config('front.contact.email', 'contact@mgfamilyboats.com'));
 $companyPhone = (string) site_setting('company_phone', config('front.contact.phone', '+590 690 00 00 00'));
 $companyWhatsapp = (string) site_setting('company_whatsapp', config('front.contact.whatsapp', $companyPhone));
-$instagramUrl = trim((string) site_setting('instagram_url', config('front.social.instagram_url', '')));
-$phoneHref = preg_replace('/[^+\d]/', '', $companyPhone) ?: $companyPhone;
 $whatsappHref = preg_replace('/[^\d]/', '', $companyWhatsapp) ?: $companyWhatsapp;
 $marineAmbient = true;
 
-$formatDate = static function (string $date): string {
-    try {
-        $dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-        $monthNames = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-        $dateObject = new DateTimeImmutable($date);
-        $dayName = $dayNames[(int) $dateObject->format('w')] ?? '';
-        $monthName = $monthNames[(int) $dateObject->format('n')] ?? '';
-
-        return trim($dayName . ' ' . $dateObject->format('d') . ' ' . $monthName);
-    } catch (Throwable) {
-        return $date;
-    }
-};
-
-$formatPrice = static function (mixed $price): string {
-    if ($price === null || $price === '') {
-        return 'Prix sur demande';
-    }
-
-    return number_format((float) $price, 0, ',', ' ') . ' €';
-};
-
-$experienceCards = [
-    [
-        'title' => 'Exploration',
-        'text' => 'Découvrez la côte, les eaux cristallines et les coins calmes autour de Saint-Louis.',
-        'icon' => 'bi bi-compass',
-        'image' => config('front.images.vieux_fort', 'images/site/vieux-fort-aerial.webp'),
-    ],
-    [
-        'title' => 'Détente',
-        'text' => 'Prenez le temps de nager, discuter, déjeuner à bord et profiter du lagon.',
-        'icon' => 'bi bi-sunset',
-        'image' => config('front.images.reservation_side', 'images/site/coracle-front.webp'),
-    ],
-    [
-        'title' => 'Liberté',
-        'text' => 'Vous choisissez votre rythme après le briefing : une vraie journée à votre façon.',
-        'icon' => 'bi bi-water',
-        'image' => config('front.images.lagoon_aerial', 'images/site/lagoon-aerial.jpg'),
-    ],
-];
-
-$includedItems = [
-    ['title' => 'Barbecue inclus', 'text' => 'Déjeuner à bord, ambiance simple et conviviale.', 'icon' => 'bi bi-fire'],
-    ['title' => 'Glacière incluse', 'text' => 'Gardez boissons et pique-nique au frais pendant la sortie.', 'icon' => 'bi bi-snow2'],
-    ['title' => 'Sono intégrée', 'text' => 'Votre playlist accompagne la journée sans installation compliquée.', 'icon' => 'bi bi-speaker'],
-    ['title' => 'Tapis flottant', 'text' => 'Une pause baignade plus fun, confortable et mémorable.', 'icon' => 'bi bi-water'],
-];
+$includedItems = t_array('home.included.items');
+$homeSteps = t_array('home.steps.items');
+$weekdays = t_array('home.weekdays', ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']);
 
 require VIEW_PATH . '/front/partials/header.php';
 ?>
 
 <section class="premium-hero marine-hero" data-marine-ambient>
-    <img class="premium-hero__image" src="<?= e(asset((string) config('front.images.home_hero', 'images/site/saint-louis-bay.webp'))); ?>" alt="Bateau ponton MG Family’s Boats sur les eaux turquoise de Saint-Louis" fetchpriority="high">
+    <img class="premium-hero__image" src="<?= e(asset((string) config('front.images.home_hero', 'images/site/saint-louis-bay.webp'))); ?>" alt="<?= e(t('meta.home.title')); ?>" fetchpriority="high">
     <div class="premium-hero__overlay" aria-hidden="true"></div>
     <div class="marine-ambient marine-ambient-static" aria-hidden="true">
         <span class="marine-fish fish-1"><svg viewBox="0 0 88 36" focusable="false"><path d="M52.7 18.1c-8.9 8.5-22.4 10.7-34.6 5.5C11 20.6 4.9 18 1.7 18c3.2 0 9.3-2.6 16.4-5.6 12.2-5.1 25.7-2.9 34.6 5.7Zm0 0c9.3-7.4 21.2-9.2 33.1-1.5-11.9 8-23.8 6.2-33.1 1.5Zm-26.6-4.7a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Z"/></svg></span>
@@ -83,33 +31,33 @@ require VIEW_PATH . '/front/partials/header.php';
 
     <div class="container premium-hero__content">
         <div class="premium-hero__copy" data-reveal>
-            <span class="premium-kicker">Location de bateau ponton sans permis</span>
+            <span class="premium-kicker"><?= e(t('home.hero.kicker')); ?></span>
             <h1 class="premium-hero__title">
-                <span>Location de bateau sans permis à Marie-Galante</span>
-                Explorez <em>Marie-Galante</em> autrement
+                <span><?= e(t('home.hero.title_top')); ?></span>
+                <?= t('home.hero.title_main'); ?>
             </h1>
-            <p class="premium-hero__lead">Devenez capitaine le temps d’une journée inoubliable, sans permis, au départ de Saint-Louis.</p>
+            <p class="premium-hero__lead"><?= e(t('home.hero.lead')); ?></p>
 
             <div class="premium-hero__actions">
-                <a href="/reservation" class="premium-btn premium-btn--gold">Réserver maintenant <i class="bi bi-arrow-right"></i></a>
+                <a href="<?= e(localized_path('/reservation')); ?>" class="premium-btn premium-btn--gold"><?= e(t('common.book_now')); ?> <i class="bi bi-arrow-right"></i></a>
                 <?php if ($whatsappHref !== ''): ?>
-                    <a href="https://wa.me/<?= e($whatsappHref); ?>" class="premium-btn premium-btn--ghost" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> Réserver sur WhatsApp</a>
+                    <a href="https://wa.me/<?= e($whatsappHref); ?>" class="premium-btn premium-btn--ghost" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp"></i> <?= e(t('common.book_whatsapp')); ?></a>
                 <?php endif; ?>
             </div>
 
-            <div class="premium-hero__chips" aria-label="Arguments clés">
-                <span>Sans permis</span>
-                <span>Jusqu’à <?= e((string) $maxCapacity); ?> personnes</span>
-                <span>Briefing sécurité</span>
-                <span>Équipements inclus</span>
+            <div class="premium-hero__chips" aria-label="<?= e(t('common.key_arguments')); ?>">
+                <span><?= e(t('common.no_license')); ?></span>
+                <span><?= e(t('common.up_to_people', ['count' => (string) $maxCapacity])); ?></span>
+                <span><?= e(t('common.safety_briefing')); ?></span>
+                <span><?= e(t('common.equipment_included')); ?></span>
             </div>
         </div>
 
         <aside class="premium-price-card" data-reveal>
-            <span>Embarquez pour</span>
+            <span><?= e(t('home.hero.price_label')); ?></span>
             <strong><?= e((string) $fullCrewPrice); ?> €</strong>
-            <small>équipage complet</small>
-            <p>Soit moins de <?= e((string) $perPersonPrice); ?> €/pers à <?= e((string) $maxCapacity); ?>.</p>
+            <small><?= e(t('home.hero.price_note')); ?></small>
+            <p><?= e(t('home.hero.price_per_person', ['price' => (string) $perPersonPrice, 'capacity' => (string) $maxCapacity])); ?></p>
         </aside>
     </div>
 </section>
@@ -119,45 +67,24 @@ require VIEW_PATH . '/front/partials/header.php';
         <div class="premium-trust__card" data-reveal>
             <article>
                 <i class="bi bi-person-check"></i>
-                <strong>Sans permis</strong>
-                <span>Accessible à tous après briefing.</span>
+                <strong><?= e(t('common.no_license')); ?></strong>
+                <span><?= e(t('home.trust.no_license.text')); ?></span>
             </article>
             <article>
                 <i class="bi bi-people"></i>
-                <strong>Jusqu’à <?= e((string) $maxCapacity); ?> personnes</strong>
-                <span>En famille ou entre amis.</span>
+                <strong><?= e(t('common.up_to_people', ['count' => (string) $maxCapacity])); ?></strong>
+                <span><?= e(t('home.trust.capacity.text')); ?></span>
             </article>
             <article>
                 <i class="bi bi-shield-check"></i>
-                <strong>Sécurité & briefing</strong>
-                <span>Prise en main rapide et simple.</span>
+                <strong><?= e(t('common.safety_briefing')); ?></strong>
+                <span><?= e(t('home.trust.safety.text')); ?></span>
             </article>
             <article>
                 <i class="bi bi-geo-alt"></i>
-                <strong>Départ Saint-Louis</strong>
-                <span>Marie-Galante, côté lagon.</span>
+                <strong><?= e(t('home.trust.departure.title')); ?></strong>
+                <span><?= e(t('home.trust.departure.text')); ?></span>
             </article>
-        </div>
-    </div>
-</section>
-
-<section id="experience" class="premium-section premium-section--light">
-    <div class="container">
-        <div class="premium-section-heading text-center" data-reveal>
-            <span class="premium-kicker">Expérience</span>
-            <h2>Vivez l’expérience <em>MG Family’s Boats</em></h2>
-            <p>Naviguez en toute liberté dans les eaux turquoise de Marie-Galante. Plages paradisiaques, criques secrètes, snorkeling, farniente… créez vos plus beaux souvenirs.</p>
-        </div>
-
-        <div class="premium-experience-grid">
-            <?php foreach ($experienceCards as $card): ?>
-                <article class="premium-experience-card" data-reveal>
-                    <img src="<?= e(asset((string) $card['image'])); ?>" alt="<?= e((string) $card['title']); ?>" loading="lazy">
-                    <span><i class="<?= e((string) $card['icon']); ?>"></i></span>
-                    <h3><?= e((string) $card['title']); ?></h3>
-                    <p><?= e((string) $card['text']); ?></p>
-                </article>
-            <?php endforeach; ?>
         </div>
     </div>
 </section>
@@ -166,8 +93,8 @@ require VIEW_PATH . '/front/partials/header.php';
     <div class="container">
         <div class="premium-included-banner" data-reveal>
             <div>
-                <span class="premium-kicker">Tout est inclus</span>
-                <h2>Ramenez votre équipage, on s’occupe du reste.</h2>
+                <span class="premium-kicker"><?= e(t('home.included.kicker')); ?></span>
+                <h2><?= e(t('home.included.title')); ?></h2>
             </div>
             <strong><?= e($fullDayHours); ?></strong>
         </div>
@@ -188,51 +115,54 @@ require VIEW_PATH . '/front/partials/header.php';
     <div class="container">
         <div class="premium-section-heading premium-section-heading--split" data-reveal>
             <div>
-                <span class="premium-kicker">Disponibilités</span>
-                <h2>Réservez uniquement les journées réellement ouvertes.</h2>
+                <span class="premium-kicker"><?= e(t('home.availability.kicker')); ?></span>
+                <h2><?= e(t('home.availability.title')); ?></h2>
             </div>
-            <p>Les dates ci-dessous viennent du calendrier admin. Aucun bateau fictif, aucune fausse disponibilité.</p>
+            <p><?= e(t('home.availability.text')); ?></p>
         </div>
 
         <?php if ($boats === []): ?>
             <div class="premium-empty-state" data-reveal>
                 <i class="bi bi-calendar2-plus"></i>
-                <h3>Aucun bateau disponible pour le moment.</h3>
-                <p>Les prochaines disponibilités seront bientôt ajoutées. Contactez-nous sur WhatsApp pour préparer votre sortie.</p>
+                <h3><?= e(t('home.availability.empty_title')); ?></h3>
+                <p><?= e(t('home.availability.empty_text')); ?></p>
                 <?php if ($whatsappHref !== ''): ?>
-                    <a href="https://wa.me/<?= e($whatsappHref); ?>" class="premium-btn premium-btn--navy" target="_blank" rel="noopener noreferrer">Contacter sur WhatsApp</a>
-                <?php endif; ?>
-            </div>
-        <?php elseif ($upcomingAvailabilities === []): ?>
-            <div class="premium-empty-state" data-reveal>
-                <i class="bi bi-calendar-heart"></i>
-                <h3>Aucune disponibilité en ligne pour le moment.</h3>
-                <p>Contactez-nous sur WhatsApp pour connaître les prochaines sorties.</p>
-                <?php if ($whatsappHref !== ''): ?>
-                    <a href="https://wa.me/<?= e($whatsappHref); ?>" class="premium-btn premium-btn--navy" target="_blank" rel="noopener noreferrer">Demander les prochaines dates</a>
+                    <a href="https://wa.me/<?= e($whatsappHref); ?>" class="premium-btn premium-btn--navy" target="_blank" rel="noopener noreferrer"><?= e(t('common.contact_whatsapp')); ?></a>
                 <?php endif; ?>
             </div>
         <?php else: ?>
-            <div class="premium-availability-grid">
-                <?php foreach ($upcomingAvailabilities as $slot): ?>
-                    <?php
-                    $media = boat_media([
-                        'name' => (string) ($slot['boat_name'] ?? 'Bateau MG Family’s Boats'),
-                        'cover_image' => $slot['cover_image'] ?? null,
-                        'cover_alt' => $slot['cover_alt'] ?? null,
-                    ]);
-                    ?>
-                    <article class="premium-availability-card" data-reveal>
-                        <img src="<?= e((string) $media['src']); ?>" alt="<?= e((string) $media['alt']); ?>" loading="lazy">
-                        <div>
-                            <span class="premium-status premium-status--available">Disponible</span>
-                            <h3><?= e($formatDate((string) $slot['date'])); ?></h3>
-                            <p><?= e((string) $slot['boat_name']); ?> · <?= e((string) $slot['boat_capacity']); ?> personnes</p>
-                            <p><?= e($fullDayHours); ?> · <?= e($formatPrice($slot['boat_price_full_day'] ?? null)); ?></p>
-                            <a href="/reservation?boat_id=<?= e((string) $slot['boat_id']); ?>&date=<?= e((string) $slot['date']); ?>" class="premium-btn premium-btn--small premium-btn--navy">Réserver cette date</a>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
+            <div
+                class="premium-home-calendar sea-card"
+                data-home-availability-calendar
+                data-endpoint="/reservation/availability-dates"
+                data-reservation-url="<?= e(localized_path('/reservation')); ?>"
+                data-month-start="<?= e(date('Y-m-01')); ?>"
+                data-locale="<?= e((string) (locale_info()['intl'] ?? 'fr-FR')); ?>"
+                data-reveal
+            >
+                <div class="reservation-calendar__toolbar">
+                    <button type="button" class="reservation-calendar__nav" data-home-calendar-prev aria-label="<?= e(t('common.previous_month')); ?>">‹</button>
+                    <div>
+                        <p class="reservation-calendar__label"><?= e(t('home.calendar.label')); ?></p>
+                        <h3 class="reservation-calendar__month" data-home-calendar-month></h3>
+                    </div>
+                    <button type="button" class="reservation-calendar__nav" data-home-calendar-next aria-label="<?= e(t('common.next_month')); ?>">›</button>
+                </div>
+
+                <div class="reservation-picker__legend premium-home-calendar__legend" aria-label="<?= e(t('common.calendar_legend')); ?>">
+                    <span class="reservation-legend-pill is-available"><?= e(t('home.legend.available')); ?></span>
+                    <span class="reservation-legend-pill is-unavailable"><?= e(t('home.legend.unavailable')); ?></span>
+                    <span class="reservation-legend-pill is-past"><?= e(t('home.legend.past')); ?></span>
+                </div>
+
+                <div class="reservation-calendar__weekdays" aria-hidden="true">
+                    <?php foreach ($weekdays as $weekday): ?>
+                        <span><?= e((string) $weekday); ?></span>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="reservation-calendar__grid" data-home-calendar-grid></div>
+                <p class="premium-home-calendar__message" data-home-calendar-message></p>
             </div>
         <?php endif; ?>
     </div>
@@ -241,78 +171,28 @@ require VIEW_PATH . '/front/partials/header.php';
 <section class="premium-section premium-section--light">
     <div class="container">
         <div class="premium-section-heading text-center" data-reveal>
-            <span class="premium-kicker">Simple</span>
-            <h2>Comment ça marche ?</h2>
-            <p>Briefing sécurité avant le départ. Bateau sans permis, accessible même aux débutants.</p>
+            <span class="premium-kicker"><?= e(t('home.steps.kicker')); ?></span>
+            <h2><?= e(t('home.steps.title')); ?></h2>
+            <p><?= e(t('home.steps.text')); ?></p>
         </div>
 
         <div class="premium-steps">
-            <article data-reveal><span>01</span><h3>Choisissez une date disponible.</h3><p>Le calendrier affiche les journées ouvertes par l’admin.</p></article>
-            <article data-reveal><span>02</span><h3>Réservez votre sortie.</h3><p>Envoyez votre demande avec vos coordonnées et votre moyen de paiement.</p></article>
-            <article data-reveal><span>03</span><h3>Profitez de Saint-Louis.</h3><p>Arrivez sereinement, écoutez le briefing et embarquez.</p></article>
+            <?php foreach ($homeSteps as $index => $step): ?>
+                <article data-reveal><span><?= e(sprintf('%02d', $index + 1)); ?></span><h3><?= e((string) $step['title']); ?></h3><p><?= e((string) $step['text']); ?></p></article>
+            <?php endforeach; ?>
         </div>
     </div>
 </section>
-
-<?php if ($featuredBoats !== []): ?>
-    <section class="premium-section premium-section--boats">
-        <div class="container">
-            <div class="premium-section-heading premium-section-heading--split" data-reveal>
-                <div>
-                    <span class="premium-kicker">Bateau ponton</span>
-                    <h2>La flotte visible vient uniquement de l’admin.</h2>
-                </div>
-                <a href="/boats" class="premium-btn premium-btn--outline">Voir les bateaux</a>
-            </div>
-
-            <div class="premium-boat-grid">
-                <?php foreach ($featuredBoats as $index => $boat): ?>
-                    <?php $media = boat_media($boat, $index); ?>
-                    <article class="premium-boat-card" data-reveal>
-                        <img src="<?= e((string) $media['src']); ?>" alt="<?= e((string) $media['alt']); ?>" loading="lazy">
-                        <div>
-                            <span><?= e((string) $boat['capacity']); ?> personnes · <?= e($fullDayHours); ?></span>
-                            <h3><?= e((string) $boat['name']); ?></h3>
-                            <p><?= e((string) ($boat['short_description'] ?: 'Bateau ponton sans permis pour une journée en mer à Marie-Galante.')); ?></p>
-                            <a href="/boats/<?= e((string) $boat['slug']); ?>">Découvrir <i class="bi bi-arrow-right"></i></a>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-<?php endif; ?>
 
 <section class="premium-section premium-section--reassurance">
     <div class="container">
         <div class="premium-reassurance" data-reveal>
             <div>
-                <span class="premium-kicker">Moment unique</span>
-                <h2>Une expérience pensée pour les familles, groupes d’amis et visiteurs de Marie-Galante.</h2>
-                <p>Une sortie claire, premium et accessible, avec des informations fiables avant d’embarquer et un accompagnement humain du premier contact au retour au port.</p>
+                <span class="premium-kicker"><?= e(t('home.reassurance.kicker')); ?></span>
+                <h2><?= e(t('home.reassurance.title')); ?></h2>
+                <p><?= e(t('home.reassurance.text')); ?></p>
             </div>
-            <img src="<?= e(asset((string) config('front.images.footer_card', 'images/site/mangrove-shore.jpeg'))); ?>" alt="Lagon turquoise à Marie-Galante" loading="lazy">
-        </div>
-    </div>
-</section>
-
-<section class="premium-section premium-section--practical">
-    <div class="container">
-        <div class="premium-section-heading text-center" data-reveal>
-            <span class="premium-kicker">Infos pratiques</span>
-            <h2>Tout ce qu’il faut savoir avant d’embarquer.</h2>
-        </div>
-
-        <div class="premium-practical-grid">
-            <article data-reveal><i class="bi bi-cash-coin"></i><strong>Tarif</strong><span><?= e((string) $fullCrewPrice); ?> € équipage complet</span></article>
-            <article data-reveal><i class="bi bi-people"></i><strong>Capacité</strong><span>Jusqu’à <?= e((string) $maxCapacity); ?> personnes max.</span></article>
-            <article data-reveal><i class="bi bi-geo-alt"></i><strong>Départ</strong><span><?= e($departurePort); ?></span></article>
-            <article data-reveal><i class="bi bi-clock"></i><strong>Horaires</strong><span><?= e($fullDayHours); ?></span></article>
-            <article data-reveal><i class="bi bi-telephone"></i><strong>Téléphone</strong><a href="tel:<?= e($phoneHref); ?>"><?= e($companyPhone); ?></a></article>
-            <article data-reveal><i class="bi bi-envelope"></i><strong>Email</strong><a href="mailto:<?= e($companyEmail); ?>"><?= e($companyEmail); ?></a></article>
-            <?php if ($instagramUrl !== ''): ?>
-                <article data-reveal><i class="bi bi-instagram"></i><strong>Instagram</strong><a href="<?= e($instagramUrl); ?>" target="_blank" rel="noopener noreferrer">@mgfamilysboats</a></article>
-            <?php endif; ?>
+            <img src="<?= e(asset((string) config('front.images.footer_card', 'images/site/mangrove-shore.jpeg'))); ?>" alt="<?= e(t('home.reassurance.title')); ?>" loading="lazy">
         </div>
     </div>
 </section>

@@ -10,13 +10,13 @@ $formatAmount = static fn (mixed $amount): string => is_numeric($amount)
 
 <section class="admin-page-header">
     <div>
-        <h1 class="admin-page-title">Liens SumUp</h1>
-        <p class="admin-page-subtitle">Les liens SumUp sont associés automatiquement aux réservations selon leur montant. Exemple : un bateau à 300 € utilisera le lien actif à 300 €.</p>
+        <h1 class="admin-page-title">Liens de paiement</h1>
+        <p class="admin-page-subtitle">Les liens de paiement sont associés automatiquement aux réservations selon leur montant. Exemple : un bateau à 300 € utilisera le lien actif à 300 €.</p>
     </div>
 </section>
 
 <section class="admin-card" style="margin-bottom: 1rem;">
-    <h2 class="admin-card-title"><?= $editLink ? 'Modifier un lien SumUp' : 'Ajouter un lien SumUp'; ?></h2>
+    <h2 class="admin-card-title"><?= $editLink ? 'Modifier un lien de paiement' : 'Ajouter un lien de paiement'; ?></h2>
     <p class="admin-card-subtitle">Un lien actif est utilisé automatiquement quand son montant correspond au prix journée du bateau réservé.</p>
     <form method="post" action="<?= e($formAction); ?>" class="admin-form-grid">
         <?= csrf_field(); ?>
@@ -29,7 +29,7 @@ $formatAmount = static fn (mixed $amount): string => is_numeric($amount)
             <input type="number" step="0.01" min="0.01" name="amount" required value="<?= e(old('amount', (string) ($editLink['amount'] ?? ''))); ?>" placeholder="300">
         </label>
         <label class="admin-form-label">
-            URL SumUp
+            URL du lien de paiement
             <input type="url" name="url" required value="<?= e(old('url', (string) ($editLink['url'] ?? ''))); ?>" placeholder="https://pay.sumup.com/...">
         </label>
         <label class="admin-form-label" style="display: flex; align-items: center; gap: 0.5rem;">
@@ -72,7 +72,7 @@ $formatAmount = static fn (mixed $amount): string => is_numeric($amount)
                             <div class="admin-action-row">
                                 <a href="/admin/sumup-links/<?= e((string) $link['id']); ?>/edit" class="admin-btn-secondary">Modifier</a>
                                 <?php if (!empty($link['is_active'])): ?>
-                                    <form method="post" action="/admin/sumup-links/<?= e((string) $link['id']); ?>/delete" onsubmit="return confirm('Désactiver ce lien SumUp ? Il ne sera plus proposé aux nouvelles réservations.');">
+                                    <form method="post" action="/admin/sumup-links/<?= e((string) $link['id']); ?>/delete" onsubmit="return confirm('Désactiver ce lien de paiement ? Il ne sera plus proposé aux nouvelles réservations.');">
                                         <?= csrf_field(); ?>
                                         <button type="submit" class="admin-btn-danger">Désactiver</button>
                                     </form>
@@ -85,7 +85,7 @@ $formatAmount = static fn (mixed $amount): string => is_numeric($amount)
         </table>
     </section>
 <?php else: ?>
-    <?php $title = 'Aucun lien SumUp'; $message = 'Ajoutez au moins un lien actif pour chaque tarif journée proposé côté bateaux.'; require VIEW_PATH . '/components/empty_state.php'; ?>
+    <?php $title = 'Aucun lien de paiement'; $message = 'Ajoutez au moins un lien actif pour chaque tarif journée proposé côté bateaux.'; require VIEW_PATH . '/components/empty_state.php'; ?>
 <?php endif; ?>
 
 <?php require VIEW_PATH . '/admin/partials/footer.php'; ?>

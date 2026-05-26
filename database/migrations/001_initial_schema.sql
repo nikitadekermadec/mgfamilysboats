@@ -234,7 +234,7 @@ INSERT INTO settings (setting_key, setting_value, type, group_name, is_public)
 VALUES
 ('company_name', 'MG FAMILY''S BOATS', 'string', 'company', 1),
 ('departure_port', 'Port de Saint-Louis', 'string', 'company', 1),
-('company_email', 'contact@mgfamilyboats.com', 'string', 'company', 1),
+('company_email', 'contact@mgfamilysboats.fr', 'string', 'company', 1),
 ('company_phone', '+590000000000', 'string', 'company', 1),
 ('company_whatsapp', '+590000000000', 'string', 'company', 1),
 ('business_hours', '8h00 - 18h00', 'string', 'operations', 1),

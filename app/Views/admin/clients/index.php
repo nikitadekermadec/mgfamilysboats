@@ -11,15 +11,15 @@ $statusLabel = static fn (string $status): string => match ($status) {
     default => $status,
 };
 $paymentMethodLabel = static fn (?string $method): string => match ((string) $method) {
-    'bank_transfer', 'transfer' => 'Virement bancaire',
-    'sumup_link' => 'Lien SumUp',
+    'bank_transfer', 'transfer', 'sumup_link' => 'Lien de paiement',
+    'payment_link' => 'Lien de paiement',
     default => 'Non renseigné',
 };
 $paymentLabel = static function (array $reservation) use ($paymentMethodLabel): string {
     $method = $paymentMethodLabel($reservation['requested_payment_method'] ?? null);
 
     if (is_numeric($reservation['total_amount'] ?? null)) {
-        return $method . ' · ' . number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR');
+        return number_format((float) $reservation['total_amount'], 0, ',', ' ') . ' ' . (string) ($reservation['currency'] ?? 'EUR') . ' · ' . $method;
     }
 
     return $method;
