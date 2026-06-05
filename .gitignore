@@ -12,3 +12,5 @@
 !/public/uploads/boats/.gitkeep
 /public/uploads/tmp/*
 !/public/uploads/tmp/.gitkeep
+.DS_Store
+**/.DS_Store
